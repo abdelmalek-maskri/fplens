@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Dashboard from "../../pages/Dashboard";
 import Accuracy from "../../pages/Accuracy";
@@ -56,6 +56,11 @@ vi.mock("../../hooks", async (importOriginal) => {
       error: null,
     }),
     useGameweek: () => ({ data: null }),
+    usePlayerPool: () => ({
+      data: { players: [{ id: 3, team: "MCI" }] },
+      isLoading: false,
+      error: null,
+    }),
   };
 });
 
@@ -248,5 +253,66 @@ describe("Accuracy XI pitch and search", () => {
       target: { value: "result 2" },
     });
     expect(screen.getByText("Result 2")).toBeInTheDocument();
+  });
+});
+
+describe("Accuracy comparison track", () => {
+  // The track is meant to be what the eye lands on, so its figures carry
+  // weight classes rather than being the smallest text on the page.
+  const track = () => screen.getByText("average").closest("div");
+
+  it("prints the average and the best as figures on the track", () => {
+    renderPage(<Accuracy />);
+    expect(screen.getByText("average")).toBeInTheDocument();
+    expect(screen.getByText("best")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+  });
+
+  it("pins the average to its own position rather than the middle", () => {
+    // 55 of 139 is 39.6%. Laid out by the flex it would sit at 50% whatever
+    // the value was, which is worse than no label: it would claim a position.
+    renderPage(<Accuracy />);
+    const pinned = screen.getByText("average").parentElement;
+    expect(pinned.style.left).toBe("39.568345323741006%");
+  });
+
+  it("gives the figures more weight than the words beside them", () => {
+    renderPage(<Accuracy />);
+    const avg = within(track()).getByText("55");
+    expect(avg.className).toMatch(/font-bold/);
+    expect(avg.className).toMatch(/text-base/);
+  });
+});
+
+describe("Accuracy pitch kits", () => {
+  // Every shirt rendered in the neutral grey because the accuracy log carried
+  // no club. It does now, and the predictions file covers a snapshot written
+  // before it did.
+  it("falls back to the predictions file when the log has no club", () => {
+    renderPage(<Accuracy />);
+    fireEvent.click(screen.getByRole("button", { name: /The 11 that this model chose/ }));
+    // Element 3 is the captain in the mock XI and has no team on its row.
+    const card = screen.getByText("Mid").parentElement;
+    expect(card.querySelector("svg").textContent).toBe("MCI");
+  });
+});
+
+describe("Accuracy model selector placement", () => {
+  // It governs the totals, the track, both pitches and the table, so it
+  // belongs with the page heading rather than looking like a table filter.
+  it("sits above the result, not down beside the table", () => {
+    renderPage(<Accuracy />);
+    const picker = screen.getByRole("combobox");
+    const tableHeading = screen.getByRole("heading", { name: "Every player, by model" });
+    const after = picker.compareDocumentPosition(tableHeading) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(after).toBeTruthy();
+  });
+
+  it("stays reachable for a model with no logged eleven", () => {
+    // The result block does not render without an XI. If the selector lived
+    // inside it, picking such a model would remove the only way back.
+    renderPage(<Accuracy />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "model" } });
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
   });
 });

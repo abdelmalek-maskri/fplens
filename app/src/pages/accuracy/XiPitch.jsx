@@ -13,17 +13,26 @@ const ROWS = ["GK", "DEF", "MID", "FWD"];
  * undefined.toFixed and there is no bench to draw.
  *
  * PitchLayout and Jersey are shared, so the pitch still looks like the one on
- * My Team. Jersey falls back to a neutral kit when it is given no club, which
- * is what happens here.
+ * My Team.
  */
-export default function XiPitch({ players }) {
+export default function XiPitch({ players, teamById, title, points }) {
   const byRow = ROWS.map((pos) => players.filter((p) => p.position === pos)).filter(
     (row) => row.length > 0
   );
 
   return (
     <div className="card overflow-hidden">
-      <PitchLayout id="accuracy-xi">
+      {title && (
+        <div className="flex items-baseline justify-between gap-3 px-4 py-2.5 bg-surface-200/60 border-b border-surface-300">
+          <span className="section-label">{title}</span>
+          {points != null && (
+            <span className="font-data tabular-nums font-bold text-surface-900">
+              {points} <span className="text-xs font-normal text-surface-600">pts</span>
+            </span>
+          )}
+        </div>
+      )}
+      <PitchLayout id={`accuracy-xi-${title ?? "default"}`}>
         <div
           className="relative z-10 flex flex-col justify-around px-4 py-8"
           style={{ minHeight: "520px" }}
@@ -31,7 +40,7 @@ export default function XiPitch({ players }) {
           {byRow.map((row, i) => (
             <div key={ROWS[i]} className="flex justify-center gap-3 sm:gap-5 lg:gap-8 flex-wrap">
               {row.map((p) => (
-                <Player key={p.element} player={p} />
+                <Player key={p.element} player={p} teamById={teamById} />
               ))}
             </div>
           ))}
@@ -41,11 +50,15 @@ export default function XiPitch({ players }) {
   );
 }
 
-function Player({ player }) {
+function Player({ player, teamById }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
+      {/* player.team is the club's short name, added to the accuracy log so
+          these are real kits. A snapshot written before that has none, so the
+          predictions file fills the gap; Jersey falls back to a neutral grey
+          shirt only when neither has it. */}
       <Jersey
-        teamName={undefined}
+        teamName={player.team || teamById?.[player.element]}
         position={player.position}
         isCaptain={player.captain}
         isVice={false}
