@@ -96,6 +96,7 @@ def score_xi(xi: pd.DataFrame, actuals: dict, players: dict, event: dict) -> dic
             {
                 "element": eid,
                 "name": info.get("web_name", str(eid)),
+                "team": info.get("team_short", ""),
                 "position": POSITIONS.get(info.get("element_type")),
                 "actual": stats["total_points"] if stats else None,
                 "captain": eid == armband,
@@ -122,6 +123,7 @@ def score(forecast: pd.DataFrame, actuals: dict, players: dict) -> dict:
             {
                 "element": eid,
                 "name": info.get("web_name", str(eid)),
+                "team": info.get("team_short", ""),
                 "position": POSITIONS.get(info.get("element_type")),
                 "predicted": round(float(r.predicted_points), 2),
                 # A player missing from the live feed is unknown, not zero
@@ -192,7 +194,10 @@ def build(
     log = pd.read_csv(log_path)
     # The XI log arrived later than the prediction log, so it may not exist yet
     xi_log = pd.read_csv(xi_log_path) if xi_log_path.exists() else None
-    players = {p["id"]: p for p in bootstrap["elements"]}
+    # .get because a caller can hand in a trimmed bootstrap; an absent club
+    # means a neutral kit on the pitch, not a failed run.
+    teams = {t["id"]: t["short_name"] for t in bootstrap.get("teams", [])}
+    players = {p["id"]: dict(p, team_short=teams.get(p.get("team"), "")) for p in bootstrap["elements"]}
     season = current_season(bootstrap["events"])
 
     for event in reversed(bootstrap["events"]):

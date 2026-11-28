@@ -1,10 +1,11 @@
 import { useState, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { POSITION_COLORS } from "../lib/constants";
-import { useAccuracy, useGameweek, usePagination } from "../hooks";
+import { useAccuracy, useGameweek, usePagination, usePlayerPool } from "../hooks";
 import { seasonContext } from "./accuracy/seasonContext";
 import { gameweekPhase } from "../lib/freshness";
 import XiPitch from "./accuracy/XiPitch";
+import { bestXi } from "./accuracy/bestXi";
 import Loading from "../components/feedback/Loading";
 import ErrorState from "../components/feedback/ErrorState";
 import EmptyState from "../components/feedback/EmptyState";
@@ -46,38 +47,90 @@ function XiTrack({ points, average, highest }) {
   // is the only part of this block that needs it, so it goes rather than the
   // numbers above.
   if (!highest || highest <= 0) return null;
-  const pct = (n) => `${Math.min(Math.max((n / highest) * 100, 0), 100)}%`;
+  const at = (n) => `${Math.min(Math.max((n / highest) * 100, 0), 100)}%`;
 
   return (
-    <div className="mt-6 mx-auto max-w-lg">
-      <div className="relative h-2 rounded-full bg-surface-200">
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bg-brand-600"
-          style={{ width: pct(points) }}
-        />
-        {average != null && (
-          <span
-            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-0.5 h-4 rounded bg-surface-600"
-            style={{ left: pct(average) }}
+    <div className="mt-8 mx-auto max-w-2xl">
+      {/* The eleven's own total rides the track rather than only sitting in the
+          row above, so the graph carries the headline figure and is the thing
+          the eye lands on. pt-7 is the room that label needs. */}
+      <div className="relative pt-7">
+        <span
+          className="absolute top-0 -translate-x-1/2 font-data tabular-nums text-sm font-bold text-brand-700 whitespace-nowrap"
+          style={{ left: at(points) }}
+        >
+          {points}
+        </span>
+
+        <div className="relative h-3.5 rounded-full bg-surface-300/70">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-brand-600"
+            style={{ width: at(points) }}
           />
-        )}
+          {/* A knob at the fill's edge, so the eleven reads as a position on
+              the scale rather than as however far a bar happens to reach. */}
+          <span
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-brand-700 ring-2 ring-surface-100"
+            style={{ left: at(points) }}
+          />
+          {average != null && (
+            <span
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[3px] h-6 rounded-full bg-surface-700"
+              style={{ left: at(average) }}
+            />
+          )}
+        </div>
       </div>
-      {/* The average label is pinned to its tick rather than laid out in the
-          row. Centred by the flex it would sit mid-track whatever the value
-          was, which is worse than no label: it would claim a position. */}
-      <div className="relative flex justify-between text-2xs text-surface-500 mt-1.5">
-        <span>0</span>
+
+      {/* Each label is pinned under what it describes. Laid out by the flex,
+          the average would sit mid-track whatever its value was, which is
+          worse than no label because it would claim a position.
+
+          One word each, not "best in the world": the row above already names
+          these, so repeating it in full would read as two of everything. */}
+      <div className="relative h-7 mt-2.5">
+        <span className="absolute left-0 whitespace-nowrap">
+          <span className="font-data tabular-nums text-base font-bold text-surface-800">0</span>
+          <span className="text-xs text-surface-600 ml-1.5">none</span>
+        </span>
         {average != null && (
           <span
             className="absolute -translate-x-1/2 whitespace-nowrap"
-            style={{ left: `${Math.min(Math.max((average / highest) * 100, 0), 100)}%` }}
+            style={{ left: at(average) }}
           >
-            average {average}
+            <span className="font-data tabular-nums text-base font-bold text-surface-800">
+              {average}
+            </span>
+            <span className="text-xs text-surface-600 ml-1.5">average</span>
           </span>
         )}
-        <span>{highest} best</span>
+        <span className="absolute right-0 whitespace-nowrap">
+          <span className="font-data tabular-nums text-base font-bold text-surface-800">
+            {highest}
+          </span>
+          <span className="text-xs text-surface-600 ml-1.5">best</span>
+        </span>
       </div>
     </div>
+  );
+}
+
+function PitchToggle({ open, onClick, controls, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      aria-controls={controls}
+      className={`inline-flex items-center gap-2 rounded border px-3 py-1.5 text-sm transition-colors ${
+        open
+          ? "border-brand-600/50 bg-brand-600/10 text-brand-700"
+          : "border-surface-300 text-surface-700 hover:border-surface-400 hover:text-surface-900"
+      }`}
+    >
+      {children}
+      <span aria-hidden="true">{open ? "\u25b4" : "\u25be"}</span>
+    </button>
   );
 }
 
@@ -85,12 +138,18 @@ export default function Accuracy() {
   const navigate = useNavigate();
   const { data, isLoading, error } = useAccuracy();
   const { data: gwData } = useGameweek();
+  // Only for the kits. The accuracy log gained a club per player recently, so
+  // a snapshot written before that has none and every shirt renders in the
+  // neutral grey. The predictions file always carries team_name, and it is
+  // memoised, so this is a lookup rather than a fetch most of the time.
+  const { data: poolData } = usePlayerPool();
   const [modelId, setModelId] = useState(null);
   const [positionFilter, setPositionFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   // Collapsed by default. The pitch is 520px tall and pushes the per-player
   // table off the screen, and the table is what most visitors came for.
   const [showPitch, setShowPitch] = useState(false);
+  const [showBest, setShowBest] = useState(false);
   const tableHeadingRef = useRef(null);
 
   const modelIds = useMemo(() => Object.keys(data?.models ?? {}), [data]);
@@ -107,6 +166,15 @@ export default function Accuracy() {
         (!query || p.name.toLowerCase().includes(query))
     );
   }, [model, positionFilter, searchQuery]);
+
+  // The unfiltered table, not the paged or position-filtered view: the best
+  // possible eleven is a fact about the gameweek, not about what is on screen.
+  const best = useMemo(() => bestXi(model?.players), [model]);
+
+  const teamById = useMemo(
+    () => Object.fromEntries((poolData?.players ?? []).map((p) => [p.id, p.team])),
+    [poolData]
+  );
 
   // Before the early returns below, so the hook order stays stable across the
   // loading, error and empty states.
@@ -134,9 +202,32 @@ export default function Accuracy() {
   return (
     <div className="space-y-6 stagger">
       <div>
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <h2 className="text-xl font-bold text-surface-900">Gameweek {data.gameweek} results</h2>
-          {!data.final && <span className="badge badge-warning">provisional</span>}
+        {/* The selector governs this whole page: the totals, the track, both
+            pitches and the table. Beside the table heading it read as a table
+            filter, so changing it meant scrolling past the result, switching,
+            and scrolling back up to see what moved. It also has to live
+            outside the result block below, which does not render for a model
+            with no logged eleven; inside it, the control would vanish and
+            leave no way back. */}
+        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h2 className="text-xl font-bold text-surface-900">Gameweek {data.gameweek} results</h2>
+            {!data.final && <span className="badge badge-warning">provisional</span>}
+          </div>
+          <label className="flex items-center gap-2">
+            <span className="text-sm text-surface-500">Model</span>
+            <select
+              value={selected}
+              onChange={(e) => setModelId(e.target.value)}
+              className="bg-surface-200 border border-surface-300 rounded px-3 py-1.5 text-sm text-surface-800 focus:outline-none cursor-pointer"
+            >
+              {modelIds.map((id) => (
+                <option key={id} value={id}>
+                  {data.names[id] ?? id}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         {/* Said out loud rather than put in a title attribute: a reader on a
             phone has no way to hover, and this one changes how much they should
@@ -222,51 +313,68 @@ export default function Accuracy() {
           <XiTrack points={xi.points} average={xi.average_manager} highest={xi.highest} />
 
           <div className="mt-6 pt-5 border-t border-surface-200">
-            <button
-              type="button"
-              onClick={() => setShowPitch((v) => !v)}
-              aria-expanded={showPitch}
-              aria-controls="accuracy-xi-pitch"
-              className="inline-flex items-center gap-2 rounded border border-surface-300 px-3 py-1.5 text-sm text-surface-700 hover:border-surface-400 hover:text-surface-900 transition-colors"
-            >
-              The 11 that this model chose
-              <span aria-hidden="true">{showPitch ? "\u25b4" : "\u25be"}</span>
-            </button>
+            {/* Two pitches, either or both. Open together they sit side by
+                side on a wide screen, which is the only way to actually
+                compare them: the question is which players hindsight would
+                have picked instead, and that is a visual answer. */}
+            <div className="flex items-center justify-center gap-3 flex-wrap">
+              <PitchToggle
+                open={showPitch}
+                onClick={() => setShowPitch((v) => !v)}
+                controls="accuracy-xi-pitch"
+              >
+                The 11 that this model chose
+              </PitchToggle>
+              {best && (
+                <PitchToggle
+                  open={showBest}
+                  onClick={() => setShowBest((v) => !v)}
+                  controls="accuracy-best-pitch"
+                >
+                  The best 11 that gameweek
+                </PitchToggle>
+              )}
+            </div>
 
-            {showPitch && (
-              <div id="accuracy-xi-pitch" className="mt-4 text-left">
-                <XiPitch players={xi.players} />
+            {(showPitch || showBest) && (
+              <div
+                className={`mt-4 text-left grid gap-4 ${
+                  showPitch && showBest ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1"
+                }`}
+              >
+                {showPitch && (
+                  <div id="accuracy-xi-pitch">
+                    <XiPitch
+                      players={xi.players}
+                      teamById={teamById}
+                      title={`${data.names[selected] ?? selected} picked`}
+                      points={xi.points}
+                    />
+                  </div>
+                )}
+                {showBest && (
+                  <div id="accuracy-best-pitch">
+                    <XiPitch
+                      players={best.players}
+                      teamById={teamById}
+                      title={`Best possible, ${best.formation}`}
+                      points={best.points}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
       )}
 
-      <div className="flex items-end justify-between flex-wrap gap-3">
-        <div>
-          <h2 ref={tableHeadingRef} tabIndex={-1} className="section-label">
-            Every player, by model
-          </h2>
-          <p className="text-xs text-surface-500 mt-1">
-            How close each prediction was to what the player really scored.
-          </p>
-        </div>
-        <div className="flex items-center gap-4 flex-wrap">
-          <label className="flex items-center gap-2">
-            <span className="text-sm text-surface-500">Model</span>
-            <select
-              value={selected}
-              onChange={(e) => setModelId(e.target.value)}
-              className="bg-surface-200 border border-surface-300 rounded px-3 py-1.5 text-sm text-surface-800 focus:outline-none cursor-pointer"
-            >
-              {modelIds.map((id) => (
-                <option key={id} value={id}>
-                  {data.names[id] ?? id}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+      <div>
+        <h2 ref={tableHeadingRef} tabIndex={-1} className="section-label">
+          Every player, by model
+        </h2>
+        <p className="text-xs text-surface-500 mt-1">
+          How close each prediction was to what the player really scored.
+        </p>
       </div>
 
       {/* The position tabs and the search share a row and a bottom border, so

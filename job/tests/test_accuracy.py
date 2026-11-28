@@ -54,7 +54,7 @@ def test_picks_latest_pre_deadline_run_only():
 def test_score_keeps_missing_as_none_and_ranks_by_spearman():
     forecast = accuracy.pre_deadline_forecasts(_log(), SEASON, 5, DEADLINE)["config_d"]
     actuals = {1: {"total_points": 8, "minutes": 90}, 2: {"total_points": 0, "minutes": 0}}
-    players = {1: {"web_name": "Haaland", "element_type": 4}}
+    players = {1: {"web_name": "Haaland", "element_type": 4, "team_short": "MCI"}}
 
     out = accuracy.score(forecast, actuals, players)
     by_id = {p["element"]: p for p in out["players"]}
@@ -62,6 +62,8 @@ def test_score_keeps_missing_as_none_and_ranks_by_spearman():
     assert by_id[1] == {
         "element": 1,
         "name": "Haaland",
+        # Carried so the accuracy page can draw the right kit on its pitch.
+        "team": "MCI",
         "position": "FWD",
         "predicted": 5.0,
         "actual": 8,
@@ -257,3 +259,23 @@ def test_history_drops_the_per_player_detail(tmp_path):
     assert "players" not in week["models"]["config_d"]
     assert "players" not in week["xi"]
     assert path.stat().st_size < 1024
+
+
+def test_xi_rows_carry_the_club_for_the_pitch():
+    """The accuracy page draws a kit per player, which needs the club's short name.
+
+    Absent, every shirt renders in a neutral colour, which is what happened
+    before this was added.
+    """
+    actuals = {1: {"total_points": 8, "minutes": 90}}
+    players = {1: {"web_name": "Haaland", "element_type": 4, "team_short": "MCI"}}
+
+    out = accuracy.score_xi(_xi_log(), actuals, players, {})
+    assert out["players"][0]["team"] == "MCI"
+
+
+def test_a_player_with_no_club_still_scores():
+    """A trimmed bootstrap leaves the club blank rather than failing the run."""
+    actuals = {1: {"total_points": 8, "minutes": 90}}
+    out = accuracy.score_xi(_xi_log(), actuals, {}, {})
+    assert out["players"][0]["team"] == ""
