@@ -122,11 +122,13 @@ export default function TransferPlanner() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-surface-500">Free transfers</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
+              Free transfers
+            </span>
             <select
               value={freeTransfers}
               onChange={(e) => setFreeTransfers(Number(e.target.value))}
-              className="bg-transparent border border-surface-300/50 rounded px-2 py-1.5 text-xs font-data text-surface-800 focus:border-brand-600 focus:outline-none cursor-pointer"
+              className="select-field font-data"
             >
               <option value={1}>1</option>
               <option value={2}>2</option>

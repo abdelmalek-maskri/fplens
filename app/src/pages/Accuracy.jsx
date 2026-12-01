@@ -115,21 +115,39 @@ function XiTrack({ points, average, highest }) {
   );
 }
 
-function PitchToggle({ open, onClick, controls, children }) {
+// These two buttons are the whole comparison, so they are sized like the
+// choice they are rather than like a table filter. The open one fills solid:
+// at a glance you can see which pitch below belongs to which button, which
+// matters most when both are open and sitting side by side.
+function PitchToggle({ open, onClick, controls, points, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-expanded={open}
       aria-controls={controls}
-      className={`inline-flex items-center gap-2 rounded border px-3 py-1.5 text-sm transition-colors ${
+      className={`group inline-flex items-center gap-3 rounded-lg border-2 px-5 py-3 text-left transition-all ${
         open
-          ? "border-brand-600/50 bg-brand-600/10 text-brand-700"
-          : "border-surface-300 text-surface-700 hover:border-surface-400 hover:text-surface-900"
+          ? "border-brand-600 bg-brand-600 text-white shadow-lg shadow-brand-600/20"
+          : "border-surface-300 bg-white text-surface-600 hover:border-brand-600/60 hover:text-surface-900 hover:shadow-md"
       }`}
     >
-      {children}
-      <span aria-hidden="true">{open ? "\u25b4" : "\u25be"}</span>
+      <span
+        aria-hidden="true"
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-lg transition-colors ${
+          open ? "bg-white/20" : "bg-surface-200 group-hover:bg-brand-600/10"
+        }`}
+      >
+        {open ? "\u25bc" : "\u25b6"}
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-sm font-bold">{children}</span>
+        {points != null && (
+          <span className={`font-data text-xs ${open ? "text-white/80" : "text-surface-500"}`}>
+            {points} pts
+          </span>
+        )}
+      </span>
     </button>
   );
 }
@@ -215,11 +233,13 @@ export default function Accuracy() {
             {!data.final && <span className="badge badge-warning">provisional</span>}
           </div>
           <label className="flex items-center gap-2">
-            <span className="text-sm text-surface-500">Model</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
+              Model
+            </span>
             <select
               value={selected}
               onChange={(e) => setModelId(e.target.value)}
-              className="bg-surface-200 border border-surface-300 rounded px-3 py-1.5 text-sm text-surface-800 focus:outline-none cursor-pointer"
+              className="select-field"
             >
               {modelIds.map((id) => (
                 <option key={id} value={id}>
@@ -322,6 +342,7 @@ export default function Accuracy() {
                 open={showPitch}
                 onClick={() => setShowPitch((v) => !v)}
                 controls="accuracy-xi-pitch"
+                points={xi.points}
               >
                 The 11 that this model chose
               </PitchToggle>
@@ -330,6 +351,7 @@ export default function Accuracy() {
                   open={showBest}
                   onClick={() => setShowBest((v) => !v)}
                   controls="accuracy-best-pitch"
+                  points={best.points}
                 >
                   The best 11 that gameweek
                 </PitchToggle>

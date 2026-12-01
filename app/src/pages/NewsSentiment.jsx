@@ -177,13 +177,13 @@ export default function NewsSentiment() {
           placeholder="Search players or headlines..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="bg-surface-200 border border-surface-300 rounded px-3 py-1.5 text-sm text-surface-800 placeholder:text-surface-400 focus:outline-none focus:border-brand-600/50 w-56"
+          className="input-field w-56"
         />
 
         <select
           value={teamFilter}
           onChange={(e) => setTeamFilter(e.target.value)}
-          className="bg-surface-200 border border-surface-300 rounded px-2 py-1.5 text-sm text-surface-800 focus:outline-none focus:border-brand-600/50"
+          className="select-field"
         >
           <option value="ALL">All teams</option>
           {TEAMS.map((t) => (

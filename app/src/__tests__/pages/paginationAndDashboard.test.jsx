@@ -316,3 +316,20 @@ describe("Accuracy model selector placement", () => {
     expect(screen.getByRole("combobox")).toBeInTheDocument();
   });
 });
+
+// From review on #67. Neither child of the header row can shrink: the segment
+// group holds four labels and the selector holds a model name.
+describe("dashboard header at phone width", () => {
+  const segment = () => screen.getByRole("button", { name: /^Fixtures/ });
+
+  it("lets the header row wrap", () => {
+    renderPage(<Dashboard />);
+    const row = segment().closest(".flex.flex-wrap.items-center.justify-between");
+    expect(row).not.toBeNull();
+  });
+
+  it("lets the segment group itself wrap, since the row cannot split it", () => {
+    renderPage(<Dashboard />);
+    expect(segment().parentElement.className).toContain("flex-wrap");
+  });
+});

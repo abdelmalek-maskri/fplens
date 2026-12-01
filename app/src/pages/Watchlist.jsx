@@ -5,7 +5,7 @@ import { useWatchlist } from "../hooks";
 import Loading from "../components/feedback/Loading";
 import ErrorState from "../components/feedback/ErrorState";
 import SuggestedSection from "./watchlist/SuggestedSection";
-import WatchedPlayerRow, { ROW_COLS } from "./watchlist/WatchedPlayerRow";
+import WatchedPlayerRow, { ROW_COLS, ROW_MIN_WIDTH } from "./watchlist/WatchedPlayerRow";
 
 export default function Watchlist() {
   const navigate = useNavigate();
@@ -44,9 +44,9 @@ export default function Watchlist() {
               setShowAdd(!showAdd);
               setSearch("");
             }}
-            className={`px-3 py-1.5 text-sm font-medium rounded transition-colors ${
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
               showAdd
-                ? "bg-surface-300 text-surface-800"
+                ? "bg-surface-300 text-surface-800 hover:bg-surface-400"
                 : "bg-brand-700 text-white hover:bg-brand-800"
             }`}
           >
@@ -64,7 +64,7 @@ export default function Watchlist() {
               onChange={(e) => setSearch(e.target.value)}
               // eslint-disable-next-line jsx-a11y/no-autofocus -- the reader just opened this panel
               autoFocus
-              className="w-full bg-surface-100 border border-surface-300 rounded-md px-3 py-2 text-sm text-surface-900 placeholder:text-surface-500 focus:border-brand-600 focus:outline-none"
+              className="input-field w-full"
             />
             {searchResults.length > 0 && (
               <div className="mt-1 border border-surface-200 rounded-md divide-y divide-surface-200/60">
@@ -77,48 +77,76 @@ export default function Watchlist() {
                     }}
                     className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-surface-200 transition-colors"
                   >
-                    <span className="text-sm text-surface-900">
+                    <span className="text-base text-surface-900">
                       {p.web_name}
-                      <span className="text-2xs text-surface-500 ml-2">
+                      <span className="text-xs text-surface-500 ml-2">
                         {p.team_name} ·{" "}
                         <span className={POSITION_COLORS[p.position]}>{p.position}</span> · £
                         {p.value.toFixed(1)}m
                       </span>
                     </span>
-                    <span className="text-xs text-brand-700">+ Add</span>
+                    <span className="text-sm font-semibold text-brand-700">+ Add</span>
                   </button>
                 ))}
               </div>
             )}
             {search && searchResults.length === 0 && (
-              <p className="text-xs text-surface-500 py-3">No players found</p>
+              <p className="text-sm text-surface-500 py-3">No players found</p>
             )}
           </div>
         )}
 
         {watchedPlayers.length > 0 ? (
-          <div className="mt-3">
-            <div className={`${ROW_COLS} py-1 text-2xs text-surface-500 uppercase tracking-wide`}>
-              <span>Player</span>
-              <span className="text-right">Predicted</span>
-              <span className="text-right">Form</span>
-              <span className="text-right">Next</span>
-              <span className="text-right">Owned</span>
-              <span />
+          <div className="card mt-3 max-w-5xl p-4">
+            {/* The fixed columns are wider than a phone, so the table scrolls
+                rather than the page. The header rides inside the same scroll
+                container, or it would slide out of line with the rows. */}
+            <div className="overflow-x-auto">
+              <div className={ROW_MIN_WIDTH}>
+                <div
+                  className={`${ROW_COLS} pb-2 text-xs text-surface-500 uppercase tracking-wide`}
+                >
+                  <span>Player</span>
+                  {/* "Predicted", "Next" and "Owned" each named a column without
+                  saying what was in it. The figures are points, an opponent
+                  and a percentage, which is three different things. */}
+                  <span className="text-right">Pred. pts</span>
+                  <span className="text-right">Form</span>
+                  <span className="text-right">Opponent</span>
+                  <span className="text-right">Owned %</span>
+                  <span />
+                </div>
+                {watchedPlayers.map((p) => (
+                  <WatchedPlayerRow
+                    key={p.element}
+                    p={p}
+                    onNavigate={navigate}
+                    onRemove={() => remove(p.element)}
+                  />
+                ))}
+              </div>
             </div>
-            {watchedPlayers.map((p) => (
-              <WatchedPlayerRow
-                key={p.element}
-                p={p}
-                onNavigate={navigate}
-                onRemove={() => remove(p.element)}
-              />
-            ))}
           </div>
         ) : (
-          <p className="mt-3 text-sm text-surface-500">
-            Nothing here yet. Add a player above, or pick one from the lists below.
-          </p>
+          // The old empty state was one grey sentence pointing at a button on
+          // the far side of the page that was not open yet. This puts the
+          // action in the place the reader is already looking.
+          <div className="card mt-3 max-w-5xl border-dashed px-6 py-10 text-center">
+            <p className="text-base font-semibold text-surface-900">No players watched yet</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-surface-500">
+              A watchlist keeps the players you are thinking about in one place, with their
+              prediction, form and next opponent side by side.
+            </p>
+            {!showAdd && (
+              <button
+                onClick={() => setShowAdd(true)}
+                className="mt-4 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800"
+              >
+                Search for a player
+              </button>
+            )}
+            <p className="mt-3 text-xs text-surface-500">or pick one from the lists below</p>
+          </div>
         )}
       </div>
 
