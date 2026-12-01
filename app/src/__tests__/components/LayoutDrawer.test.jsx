@@ -5,14 +5,26 @@ import Layout from "../../components/layout/Layout";
 
 vi.mock("../../hooks/useGameweek", () => ({ useGameweek: () => ({ data: null }) }));
 
+const state = vi.hoisted(() => ({ prefetched: 0 }));
+vi.mock("../../lib/api", () => ({
+  prefetchNews: () => {
+    state.prefetched += 1;
+  },
+}));
+
 // happy-dom has matchMedia but no way to move the viewport, so the listener is
 // driven directly. `matches` starts false, i.e. a phone-width screen.
 let listeners = [];
 let desktop = false;
+let idleCallbacks = [];
 
 beforeEach(() => {
   listeners = [];
   desktop = false;
+  state.prefetched = 0;
+  idleCallbacks = [];
+  window.requestIdleCallback = (fn) => idleCallbacks.push(fn);
+  window.cancelIdleCallback = () => {};
   window.matchMedia = vi.fn(() => ({
     get matches() {
       return desktop;
@@ -102,5 +114,32 @@ describe("mobile drawer", () => {
     const drawer = screen.getByLabelText("Site navigation");
     expect(drawer).not.toHaveAttribute("aria-modal");
     expect(drawer).not.toHaveAttribute("role");
+  });
+});
+
+// The news fetch can take two minutes on a cold instance. Starting it only
+// when someone opens that page meant a reader who had been on the site for a
+// minute still waited the full time.
+describe("news prefetch", () => {
+  it("starts the news fetch from the shell, not from the news page", () => {
+    renderLayout();
+    act(() => idleCallbacks.forEach((fn) => fn()));
+    expect(state.prefetched).toBe(1);
+  });
+
+  it("waits for idle, so it does not compete with the first paint", () => {
+    renderLayout();
+    expect(state.prefetched).toBe(0);
+  });
+
+  it("falls back to a timer where requestIdleCallback is missing", () => {
+    // Safari has none. Without the fallback the prefetch would simply never
+    // run there, which is the browser least able to afford the wait.
+    window.requestIdleCallback = undefined;
+    vi.useFakeTimers();
+    renderLayout();
+    act(() => vi.advanceTimersByTime(2000));
+    vi.useRealTimers();
+    expect(state.prefetched).toBe(1);
   });
 });

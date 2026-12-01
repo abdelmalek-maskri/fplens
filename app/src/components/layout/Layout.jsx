@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { useGameweek } from "../../hooks/useGameweek";
+import { prefetchNews } from "../../lib/api";
 
 export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -9,6 +10,28 @@ export default function Layout({ children }) {
   const sidebarRef = useRef(null);
   const menuButtonRef = useRef(null);
   const wasOpenRef = useRef(false);
+
+  // The news fetch is the one request on the site that can take two minutes,
+  // and it used to start only when someone opened that page. Starting it here
+  // means the wait is spent on whatever page they are already reading.
+  //
+  // On idle rather than immediately: the first paint and the snapshot files
+  // the current page needs come first, and this answers nothing the reader is
+  // looking at yet.
+  useEffect(() => {
+    // Called through a wrapper rather than stored bare: these are methods on
+    // window, and some browsers throw on an unbound call. Safari has no
+    // requestIdleCallback at all, hence the timeout fallback.
+    const idle = window.requestIdleCallback
+      ? (fn) => window.requestIdleCallback(fn, { timeout: 5000 })
+      : (fn) => setTimeout(fn, 2000);
+    const cancel = window.cancelIdleCallback
+      ? (h) => window.cancelIdleCallback(h)
+      : (h) => clearTimeout(h);
+
+    const handle = idle(() => prefetchNews());
+    return () => cancel(handle);
+  }, []);
 
   useEffect(() => {
     if (!sidebarOpen) return;
