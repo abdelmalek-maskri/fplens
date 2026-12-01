@@ -22,9 +22,12 @@ export default function MyTeam() {
       return p;
     });
   };
-  // A remembered ID loads without a click, matching the transfers page, which
-  // also treats a saved ID as "your team" rather than a suggestion.
-  const submittedId = searchParams.get("fpl_id") || localStorage.getItem("fpl_id") || null;
+  // Only an ID in the URL loads on its own, because that is someone following
+  // a link they chose. A remembered ID used to load too, so arriving here
+  // meant watching a team fetch that nobody had asked for, with an ID already
+  // filled in. It is still one click away in Recent below, which also names
+  // the manager and team, so picking it is a choice rather than a default.
+  const submittedId = searchParams.get("fpl_id") || null;
   const [fplId, setFplId] = useState(submittedId || "");
 
   const getRecentIds = () => {
