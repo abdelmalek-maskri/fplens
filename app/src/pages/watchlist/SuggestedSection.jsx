@@ -3,22 +3,29 @@ import TeamBadge from "../../components/badges/TeamBadge";
 
 // Three ways to find a player worth watching. Each card also shows the
 // prediction, since that is what the reader is here to compare.
+//
+// `hint` exists because the heading alone does not say what the small figure
+// under each name is measuring, and the three cards measure three different
+// things.
 const CATEGORIES = [
   {
     key: "form",
     label: "In form",
+    hint: "Scoring best over the last few gameweeks",
     tag: (p) => `form ${p.form.toFixed(1)}`,
     sort: (a, b) => b.form - a.form,
   },
   {
     key: "value",
     label: "Best value",
+    hint: "Most predicted points for each £m they cost",
     tag: (p) => `${(p.predicted_points / p.value).toFixed(2)} pts per £m`,
     sort: (a, b) => b.predicted_points / b.value - a.predicted_points / a.value,
   },
   {
     key: "transfers",
     label: "Most transferred in",
+    hint: "What other managers are buying this gameweek",
     tag: (p) => `+${Math.round(p.transfers_in / 1000)}k this GW`,
     sort: (a, b) => b.transfers_in - a.transfers_in,
   },
@@ -38,34 +45,48 @@ function SuggestedSection({ allPlayers, watchedIds, onAdd }) {
   return (
     <div>
       <span className="section-label">Worth a look</span>
-      <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-8">
+      {/* Capped and centred. The shell has no width limit, so on a wide
+          monitor three bare columns stretched far enough that a player's
+          predicted points sat hundreds of pixels from their name. */}
+      <div className="mt-3 grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {CATEGORIES.map((cat) => (
-          <div key={cat.key}>
-            <p className="text-xs text-surface-500 mb-2">{cat.label}</p>
-            <div className="space-y-1">
-              {[...eligible]
-                .sort(cat.sort)
-                .slice(0, 4)
-                .map((p) => (
-                  <div key={p.element} className="flex items-center gap-2 py-1">
-                    <TeamBadge team={p.team_name} size="sm" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-surface-900 truncate">{p.web_name}</p>
-                      <p className="text-2xs text-surface-500">{cat.tag(p)}</p>
-                    </div>
-                    <span className="text-sm font-bold text-brand-700 font-data tabular-nums">
-                      {p.predicted_points.toFixed(1)}
-                    </span>
-                    <button
-                      onClick={() => onAdd(p.element)}
-                      aria-label={`Watch ${p.web_name}`}
-                      className="ml-1 text-xs text-surface-500 hover:text-brand-700 transition-colors"
-                    >
-                      + Watch
-                    </button>
-                  </div>
-                ))}
+          <div key={cat.key} className="card p-4">
+            <p className="text-base font-bold text-surface-900">{cat.label}</p>
+            <p className="mt-0.5 text-sm text-surface-500">{cat.hint}</p>
+
+            {/* The right-hand figure was a bare number with nothing naming
+                it. On a page of forms, prices and transfer counts, a lone
+                5.2 could have been any of them. */}
+            <div className="mt-3 flex items-center justify-between border-b border-surface-300/60 pb-1.5 text-xs uppercase tracking-wide text-surface-500">
+              <span>Player</span>
+              <span>Pred. pts</span>
             </div>
+
+            {[...eligible]
+              .sort(cat.sort)
+              .slice(0, 4)
+              .map((p) => (
+                <div
+                  key={p.element}
+                  className="flex items-center gap-3 border-b border-surface-300/40 py-2.5 last:border-0"
+                >
+                  <TeamBadge team={p.team_name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-base font-medium text-surface-900">{p.web_name}</p>
+                    <p className="text-xs text-surface-500">{cat.tag(p)}</p>
+                  </div>
+                  <span className="font-data text-lg font-bold tabular-nums text-brand-700">
+                    {p.predicted_points.toFixed(1)}
+                  </span>
+                  <button
+                    onClick={() => onAdd(p.element)}
+                    aria-label={`Watch ${p.web_name}`}
+                    className="shrink-0 rounded-full border border-surface-300 px-3 py-1.5 text-xs font-semibold text-surface-600 transition-colors hover:border-brand-600 hover:bg-brand-600 hover:text-white"
+                  >
+                    + Watch
+                  </button>
+                </div>
+              ))}
           </div>
         ))}
       </div>
