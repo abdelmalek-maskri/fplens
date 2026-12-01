@@ -106,7 +106,7 @@ export default function OverviewTab({
                       <span className="badge bg-brand-600/20 text-brand-700">Best</span>
                     )}
                   </div>
-                  <p className="text-xs text-surface-500 mt-0.5">{model.description}</p>
+                  <p className="note mt-0.5">{model.description}</p>
                 </td>
                 {/* rho is emphasised, not MAE. The "Best" badge is awarded on
                     ranking, and leading with MAE contradicted it visibly: Tweedie
@@ -141,7 +141,7 @@ export default function OverviewTab({
       <div>
         <div className="py-3 border-b border-surface-300 mb-3">
           <span className="section-label">How the six models are blended</span>
-          <p className="text-xs text-surface-500 mt-1">
+          <p className="note mt-1">
             Each one predicts separately, then they are averaged. A model with lower error
             out-of-fold gets a bigger share, which is why these land close together.
           </p>
@@ -235,7 +235,7 @@ export default function OverviewTab({
                 <span className="text-2xs font-semibold text-surface-700">Test: 26K</span>
               </div>
             </div>
-            <p className="text-xs text-surface-500 mt-2">8 seasons train · 1 season holdout</p>
+            <p className="note mt-2">8 seasons train · 1 season holdout</p>
           </div>
           <div>
             <p className="section-label mb-2">Played vs Not Played (Test Set)</p>

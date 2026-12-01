@@ -145,7 +145,7 @@ export default function Watchlist() {
                 Search for a player
               </button>
             )}
-            <p className="mt-3 text-xs text-surface-500">or pick one from the lists below</p>
+            <p className="note mt-3">or pick one from the lists below</p>
           </div>
         )}
       </div>

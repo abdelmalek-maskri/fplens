@@ -19,7 +19,7 @@ export default function DifferentialsTab({ predictions }) {
 
   return (
     <>
-      <p className="text-xs text-surface-500 mb-3">
+      <p className="note mb-3">
         Low-ownership players your opponents likely don't have. High impact = high predicted points
         at low ownership.
       </p>

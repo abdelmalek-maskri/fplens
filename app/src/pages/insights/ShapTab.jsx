@@ -43,7 +43,7 @@ export default function ShapTab({ shapFeatures }) {
     <div className="space-y-6">
       <div className="py-3 border-b border-surface-300">
         <span className="section-label">What Drives Predictions</span>
-        <p className="text-xs text-surface-500 mt-1">
+        <p className="note mt-1">
           SHAP analysis shows how much each input variable influences the model&apos;s predicted
           points. The percentage represents each variable&apos;s share of total influence,higher
           means the model relies on it more when making predictions.
@@ -51,7 +51,7 @@ export default function ShapTab({ shapFeatures }) {
       </div>
 
       <div>
-        <p className="text-xs text-surface-500 mb-2">
+        <p className="note mb-2">
           Variables are grouped into categories. Percentages show each category&apos;s share of
           total influence (all categories sum to ~100%).
         </p>
@@ -81,7 +81,7 @@ export default function ShapTab({ shapFeatures }) {
       <div>
         <div className="py-3 border-b border-surface-300 mb-3">
           <span className="section-label">Top 10 Most Influential Variables</span>
-          <p className="text-xs text-surface-500 mt-1">
+          <p className="note mt-1">
             Each bar shows how much that single variable contributes to the prediction, as a
             percentage of total influence across all variables.
           </p>

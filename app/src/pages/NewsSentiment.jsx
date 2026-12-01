@@ -305,9 +305,7 @@ export default function NewsSentiment() {
                         </span>
                       </div>
                     </div>
-                    <p className="text-xs text-surface-500 mt-1.5 leading-relaxed line-clamp-2">
-                      {a.snippet}
-                    </p>
+                    <p className="note mt-1.5 leading-relaxed line-clamp-2">{a.snippet}</p>
                     <div className="flex items-center gap-3 mt-2.5 flex-wrap">
                       <span className="text-2xs text-surface-400">{a.date}</span>
                       <span className="text-2xs text-surface-400">{a.source}</span>
@@ -322,7 +320,7 @@ export default function NewsSentiment() {
         </div>
       </div>
 
-      <p className="text-2xs text-surface-500 pt-2 border-t border-surface-200">
+      <p className="note pt-2 border-t border-surface-200">
         Content powered by{" "}
         <a
           href="https://open-platform.theguardian.com"

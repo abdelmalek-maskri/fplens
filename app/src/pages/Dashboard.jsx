@@ -55,7 +55,7 @@ function PanelSegments({ panels, open, onSelect }) {
   return (
     // Wraps too: four labels do not fit a phone on one line, and to the row
     // outside this is a single child it cannot split.
-    <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-surface-300 bg-surface-200 p-1">
+    <div className="segmented">
       {panels.map((p) => {
         const active = open === p.id;
         return (
@@ -64,11 +64,7 @@ function PanelSegments({ panels, open, onSelect }) {
             onClick={() => onSelect(active ? "" : p.id)}
             aria-expanded={active}
             aria-controls="dashboard-panel"
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-              active
-                ? "bg-white text-brand-700 shadow-sm ring-1 ring-brand-600/30"
-                : "text-surface-600 hover:text-surface-900"
-            }`}
+            className={`segment ${active ? "segment-on" : ""}`}
           >
             {p.label}
           </button>
@@ -233,9 +229,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-3">
           {models.length > 0 && (
             <label className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
-                Model
-              </span>
+              <span className="field-label">Model</span>
               <select
                 value={selectedModel || models[0]?.id || ""}
                 onChange={(e) => setSelectedModel(e.target.value)}
@@ -481,9 +475,7 @@ export default function Dashboard() {
                         {shapById[p.element] == null ? (
                           <p className="text-xs text-surface-500">Loading...</p>
                         ) : shapById[p.element].length === 0 ? (
-                          <p className="text-xs text-surface-500">
-                            No breakdown available for this player.
-                          </p>
+                          <p className="note">No breakdown available for this player.</p>
                         ) : (
                           <div className="flex flex-wrap gap-x-8 gap-y-1 max-w-4xl">
                             {shapById[p.element].map((factor) => (

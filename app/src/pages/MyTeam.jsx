@@ -143,7 +143,7 @@ export default function MyTeam() {
             {isLoading ? "Loading…" : "Load"}
           </button>
         </form>
-        <p className="text-xs text-surface-500 -mt-3">Any manager's ID works, not only your own.</p>
+        <p className="note -mt-3">Any manager's ID works, not only your own.</p>
         {error && (
           <p className="text-sm text-danger-400">
             {error.message?.includes("Not found") || error.message?.includes("404")
@@ -229,10 +229,10 @@ export default function MyTeam() {
     <div className="space-y-6 stagger">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate("/optimal-xi")} className="btn-ghost text-sm">
+          <button onClick={() => navigate("/optimal-xi")} className="btn-secondary text-sm">
             Best Squad
           </button>
-          <button onClick={() => navigate("/transfers")} className="btn-ghost text-sm">
+          <button onClick={() => navigate("/transfers")} className="btn-secondary text-sm">
             Plan Transfers
           </button>
         </div>
@@ -241,7 +241,7 @@ export default function MyTeam() {
             setSubmittedId(null);
             setFplId("");
           }}
-          className="btn-ghost text-sm"
+          className="btn-secondary text-sm"
         >
           Change Team
         </button>
@@ -324,16 +324,16 @@ export default function MyTeam() {
           <span className="text-xs text-surface-500 ml-1.5">in the bank</span>
         </div>
 
-        <div className="ml-auto flex items-center border border-surface-300 rounded overflow-hidden">
+        <div className="segmented ml-auto">
           <button
             onClick={() => setViewMode("pitch")}
-            className={`px-3 py-1.5 text-xs font-medium transition-colors ${viewMode === "pitch" ? "bg-surface-300 text-surface-900" : "text-surface-500 hover:text-surface-700"}`}
+            className={`segment ${viewMode === "pitch" ? "segment-on" : ""}`}
           >
             Pitch
           </button>
           <button
             onClick={() => setViewMode("table")}
-            className={`px-3 py-1.5 text-xs font-medium transition-colors ${viewMode === "table" ? "bg-surface-300 text-surface-900" : "text-surface-500 hover:text-surface-700"}`}
+            className={`segment ${viewMode === "table" ? "segment-on" : ""}`}
           >
             Table
           </button>
@@ -349,7 +349,7 @@ export default function MyTeam() {
               <>
                 {" "}
                 <span className="text-surface-500">{p.team_name}</span>
-                {" — "}
+                {" · "}
                 {p.news || "Injured"}
               </>
             )}
@@ -361,7 +361,7 @@ export default function MyTeam() {
               <>
                 {" "}
                 <span className="text-surface-500">{p.team_name}</span>
-                {" — "}
+                {" · "}
                 {p.news || "Doubtful"}
               </>
             )}
@@ -371,7 +371,7 @@ export default function MyTeam() {
             borderColor="border-surface-400"
             renderDetail={(p) => (
               <>
-                {" — tough fixture vs "}
+                {" · tough fixture vs "}
                 <span className="text-surface-800">{p.opponent_name}</span>
                 {` (difficulty ${fdrFor(p.team_name)})`}
               </>
@@ -384,7 +384,7 @@ export default function MyTeam() {
               <>
                 {" "}
                 <span className="text-surface-500">(bench)</span>
-                {" — predicted "}
+                {" · predicted "}
                 <span className="text-brand-700 font-data">{p.predicted_points.toFixed(1)}</span>
                 {" pts, outscoring a starter"}
               </>
