@@ -233,9 +233,7 @@ export default function Accuracy() {
             {!data.final && <span className="badge badge-warning">provisional</span>}
           </div>
           <label className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
-              Model
-            </span>
+            <span className="field-label">Model</span>
             <select
               value={selected}
               onChange={(e) => setModelId(e.target.value)}
@@ -394,9 +392,7 @@ export default function Accuracy() {
         <h2 ref={tableHeadingRef} tabIndex={-1} className="section-label">
           Every player, by model
         </h2>
-        <p className="text-xs text-surface-500 mt-1">
-          How close each prediction was to what the player really scored.
-        </p>
+        <p className="note mt-1">How close each prediction was to what the player really scored.</p>
       </div>
 
       {/* The position tabs and the search share a row and a bottom border, so
@@ -527,7 +523,7 @@ export default function Accuracy() {
           </tbody>
         </table>
 
-        <p className="text-xs text-surface-500 mt-3">
+        <p className="note mt-3">
           Diff is actual minus predicted. <span className="text-success-400">Green</span> means the
           player scored 3 or more above the prediction, <span className="text-danger-400">red</span>{" "}
           3 or more below.

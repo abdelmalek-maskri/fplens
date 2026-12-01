@@ -95,12 +95,12 @@ export default function TransferPlanner() {
   const noTeam = myTeam.length === 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 stagger">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-5">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-surface-500">Plan ahead</span>
-            <div className="flex items-center border border-surface-300/50 rounded overflow-hidden">
+            <span className="field-label">Plan ahead</span>
+            <div className="segmented">
               {[
                 { value: 1, label: "1 week" },
                 { value: 2, label: "2 weeks" },
@@ -109,11 +109,7 @@ export default function TransferPlanner() {
                 <button
                   key={value}
                   onClick={() => setHorizon(value)}
-                  className={`px-3 py-1.5 text-xs font-medium transition-colors ${
-                    horizon === value
-                      ? "bg-surface-800 text-surface-200"
-                      : "text-surface-600 hover:text-surface-800"
-                  }`}
+                  className={`segment ${horizon === value ? "segment-on" : ""}`}
                 >
                   {label}
                 </button>
@@ -122,9 +118,7 @@ export default function TransferPlanner() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
-              Free transfers
-            </span>
+            <span className="field-label">Free transfers</span>
             <select
               value={freeTransfers}
               onChange={(e) => setFreeTransfers(Number(e.target.value))}
@@ -137,7 +131,7 @@ export default function TransferPlanner() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-4 text-sm">
           {transfers.length > 0 && (
             <>
               <span className="text-surface-600">{transfers.length} made</span>
@@ -179,9 +173,7 @@ export default function TransferPlanner() {
           >
             Enter your FPL ID
           </Link>
-          <p className="text-xs text-surface-500 mt-3">
-            Any manager&apos;s ID works, not only your own.
-          </p>
+          <p className="note mt-3">Any manager&apos;s ID works, not only your own.</p>
         </div>
       )}
 
@@ -196,13 +188,12 @@ export default function TransferPlanner() {
       )}
 
       {suggestions.length > 0 && !noTeam && (
-        <div className="border border-surface-300/50 rounded-md overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 bg-surface-200/50">
-            <span className="text-xs font-medium text-surface-700">
-              Suggested, judged over the next {horizon} gameweek{horizon > 1 ? "s" : ""}
-            </span>
-          </div>
-          <div className="divide-y divide-surface-200/40">
+        <div>
+          <span className="section-label">Suggested transfers</span>
+          <p className="note mt-0.5">
+            Judged over the next {horizon} gameweek{horizon > 1 ? "s" : ""}.
+          </p>
+          <div className="card mt-3 divide-y divide-surface-300/40">
             {suggestions.map((s) => {
               const alreadyApplied = transfers.some((t) => t.out === s.out.element);
               return (
@@ -211,7 +202,7 @@ export default function TransferPlanner() {
                   className={`flex items-center gap-4 px-4 py-3 ${alreadyApplied ? "opacity-40" : ""}`}
                 >
                   <div className="flex-1 min-w-0">
-                    <span className="text-[10px] uppercase text-danger-400 font-medium">Sell</span>
+                    <span className="text-xs uppercase text-danger-400 font-semibold">Sell</span>
                     <div className="flex items-center gap-2 mt-0.5">
                       <TeamBadge team={s.out.team} size="sm" />
                       <PlayerLink
@@ -222,7 +213,7 @@ export default function TransferPlanner() {
                       </PlayerLink>
                       <span className="text-xs text-surface-500">{s.out.sum.toFixed(1)} pts</span>
                     </div>
-                    <span className="text-[10px] text-surface-400 mt-0.5">{s.reason}</span>
+                    <span className="text-xs text-surface-500 mt-0.5">{s.reason}</span>
                   </div>
 
                   <div className="text-center shrink-0">
@@ -233,7 +224,7 @@ export default function TransferPlanner() {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <span className="text-[10px] uppercase text-success-400 font-medium">Buy</span>
+                    <span className="text-xs uppercase text-success-400 font-semibold">Buy</span>
                     <div className="flex items-center gap-2 mt-0.5">
                       <TeamBadge team={s.in.team} size="sm" />
                       <span className="text-sm text-surface-900 truncate">{s.in.web_name}</span>
@@ -266,9 +257,7 @@ export default function TransferPlanner() {
 
       {transfers.length > 0 && (
         <div className="space-y-2">
-          <span className="text-[10px] uppercase tracking-wider text-surface-500 font-medium">
-            Applied
-          </span>
+          <span className="section-label">Applied</span>
           {transfers.map((t) => {
             const out = myTeam.find((p) => p.element === t.out);
             const inP = targets.find((p) => p.element === t.in);
@@ -304,7 +293,7 @@ export default function TransferPlanner() {
             );
           })}
           {hitCost > 0 && (
-            <div className="text-xs text-danger-400 px-3">
+            <div className="text-sm text-danger-400 px-3">
               -{hitCost} pts hit · Net gain:{" "}
               {(
                 transfers.reduce((s, t) => {
@@ -321,18 +310,15 @@ export default function TransferPlanner() {
         </div>
       )}
       {!noTeam && (
-        <div className="border border-surface-300/50 rounded-md overflow-hidden">
-          {/* The same shell as the suggestions above it. This was capped at
-              max-w-xl and left-aligned, so it hugged the left edge while every
-              other block on the page spanned the width, and the dead space to
-              its right read as something failing to load. */}
-          <div className="flex items-center justify-between px-4 py-2.5 bg-surface-200/50">
-            <span className="text-xs font-medium text-surface-700">
-              Your squad, as the planner sees it
-            </span>
-          </div>
-          <div className="px-4 pb-2">
-            <div className="grid grid-cols-[1fr_6rem_7rem_8rem] gap-3 py-2 text-2xs text-surface-500 uppercase tracking-wide">
+        <div>
+          {/* This was capped at max-w-xl and left-aligned, so it hugged the
+              left edge while every other block on the page spanned the width,
+              and the dead space to its right read as something failing to
+              load. */}
+          <span className="section-label">Your squad</span>
+          <p className="note mt-0.5">As the planner sees it, over the same horizon.</p>
+          <div className="card mt-3 p-4">
+            <div className="grid grid-cols-[1fr_6rem_7rem_8rem] gap-3 pb-2 text-xs text-surface-500 uppercase tracking-wide">
               <span>Player</span>
               <span className="text-right">Price</span>
               <span className="text-right">Next GW</span>
@@ -367,16 +353,12 @@ export default function TransferPlanner() {
                       >
                         {p.web_name}
                       </button>
-                      <span className={`text-2xs ${POSITION_COLORS[p.position]}`}>
-                        {p.position}
-                      </span>
-                      {p.status === "i" && (
-                        <span className="text-2xs text-danger-400">injured</span>
-                      )}
+                      <span className={`text-xs ${POSITION_COLORS[p.position]}`}>{p.position}</span>
+                      {p.status === "i" && <span className="text-xs text-danger-400">injured</span>}
                       {p.status === "d" && (
-                        <span className="text-2xs text-warning-400">doubtful</span>
+                        <span className="text-xs text-warning-400">doubtful</span>
                       )}
-                      {p.isTransferIn && <span className="text-2xs text-brand-700">in</span>}
+                      {p.isTransferIn && <span className="text-xs text-brand-700">in</span>}
                     </div>
                     <span className="text-right text-surface-600 font-data tabular-nums">
                       £{p.value.toFixed(1)}m

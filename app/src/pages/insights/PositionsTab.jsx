@@ -125,13 +125,13 @@ export default function PositionsTab({ positionPerformance }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="p-3 rounded-md bg-success-500/5 border border-success-500/20">
           <p className="text-sm font-medium text-surface-800">Goalkeepers are most predictable</p>
-          <p className="text-xs text-surface-500 mt-1">
+          <p className="note mt-1">
             GK MAE 0.764,narrow scoring range (2-4 pts when playing) with fewer hauls or blanks.
           </p>
         </div>
         <div className="p-3 rounded-md bg-danger-500/5 border border-danger-500/20">
           <p className="text-sm font-medium text-surface-800">Forwards are hardest to predict</p>
-          <p className="text-xs text-surface-500 mt-1">
+          <p className="note mt-1">
             FWD MAE 1.140,goals are high-variance events. Returns swing between blanks and
             double-digit hauls.
           </p>

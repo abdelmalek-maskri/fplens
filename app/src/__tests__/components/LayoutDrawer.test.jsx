@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Layout from "../../components/layout/Layout";
+import { ROUTE_META } from "../../lib/routeMeta";
 
 vi.mock("../../hooks/useGameweek", () => ({ useGameweek: () => ({ data: null }) }));
 
@@ -40,9 +41,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const renderLayout = () =>
+const renderLayout = (route = "/") =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[route]}>
       <Layout>
         <p>page</p>
       </Layout>
@@ -141,5 +142,33 @@ describe("news prefetch", () => {
     act(() => vi.advanceTimersByTime(2000));
     vi.useRealTimers();
     expect(state.prefetched).toBe(1);
+  });
+});
+
+// The site had no heading anywhere: measured on the dashboard, nothing in the
+// body was larger than 16px, so nothing could announce itself.
+describe("page heading", () => {
+  const heading = () => screen.queryByRole("heading", { level: 1 });
+
+  it("names the page it is on", () => {
+    renderLayout("/accuracy");
+    expect(heading()).toHaveTextContent("Accuracy");
+  });
+
+  it("reads its name from the same place as the tab title", () => {
+    // One source, so the heading, the tab title and the per-route HTML head
+    // cannot drift apart.
+    renderLayout("/news");
+    expect(heading()).toHaveTextContent(ROUTE_META["/news"].name);
+  });
+
+  it("leaves a player's page alone, since that opens with their name", () => {
+    renderLayout("/player/42");
+    expect(heading()).toBeNull();
+  });
+
+  it("leaves an unknown route alone", () => {
+    renderLayout("/missing");
+    expect(heading()).toBeNull();
   });
 });

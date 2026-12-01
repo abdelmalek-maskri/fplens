@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import { useLocation } from "react-router-dom";
 import { useGameweek } from "../../hooks/useGameweek";
 import { prefetchNews } from "../../lib/api";
+import { ROUTE_META } from "../../lib/routeMeta";
 
 export default function Layout({ children }) {
+  const { pathname } = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { data: gwData } = useGameweek();
   const sidebarRef = useRef(null);
@@ -140,8 +143,29 @@ export default function Layout({ children }) {
         menuButtonRef={menuButtonRef}
       />
 
+      {/* Capped and centred. Nothing used to limit this, so on a wide monitor
+          the content filled 2349px of a 2560px viewport: the player table's
+          eight columns spread edge to edge with hundreds of pixels of nothing
+          between them, which reads as stretched rather than composed, and
+          makes text that is fine on a laptop look tiny. */}
       <main className="lg:ml-[200px] pt-11 min-h-screen">
-        <div className="p-4 sm:p-5">{children}</div>
+        <div className="mx-auto max-w-[1600px] p-4 sm:p-5 lg:px-8">
+          {/* Rendered here rather than in each page, from the same ROUTE_META
+              the tab title and the per-route HTML already read, so the three
+              cannot drift apart.
+
+              The site had no heading at all: measured on the dashboard,
+              nothing in the body was larger than 16px, so no element could
+              announce itself and a player's name carried the same weight as a
+              column label. Routes with no entry, a player's page and the 404,
+              get none: both already open with a name of their own. */}
+          {ROUTE_META[pathname] && (
+            <h1 className="mb-5 text-2xl font-bold tracking-tight text-surface-900">
+              {ROUTE_META[pathname].name}
+            </h1>
+          )}
+          {children}
+        </div>
       </main>
     </div>
   );

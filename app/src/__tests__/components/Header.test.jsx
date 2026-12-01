@@ -22,12 +22,15 @@ it("updates the tab title when navigating with the header mounted", () => {
   );
 
   expect(document.title).toBe("Accuracy · FPLens");
-  expect(screen.getByRole("heading")).toHaveTextContent("Accuracy");
+  // The bar names the gameweek on every route now, not the page. The page's
+  // own name is an h1 in the content, so the bar printing it too would say it
+  // twice within 60px of itself.
+  expect(screen.getByRole("heading")).toHaveTextContent("FPLens");
   fireEvent.click(screen.getByRole("link", { name: "Insights" }));
   expect(document.title).toBe("Model Insights · FPLens");
   fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
   expect(document.title).toBe("FPLens");
-  expect(screen.getByRole("heading")).toHaveTextContent("Dashboard");
+  expect(screen.getByRole("heading")).toHaveTextContent("FPLens");
   fireEvent.click(screen.getByRole("link", { name: "Player" }));
   expect(document.title).toBe("FPLens");
   fireEvent.click(screen.getByRole("link", { name: "Missing" }));

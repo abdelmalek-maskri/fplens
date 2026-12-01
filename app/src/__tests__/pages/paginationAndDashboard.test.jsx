@@ -330,6 +330,9 @@ describe("dashboard header at phone width", () => {
 
   it("lets the segment group itself wrap, since the row cannot split it", () => {
     renderPage(<Dashboard />);
-    expect(segment().parentElement.className).toContain("flex-wrap");
+    // The wrap lives in the shared .segmented class now, and jsdom applies no
+    // stylesheet, so this asserts the group uses that class. That the class
+    // itself wraps is checked against the built CSS, not here.
+    expect(segment().parentElement.className).toContain("segmented");
   });
 });

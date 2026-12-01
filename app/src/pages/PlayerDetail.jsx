@@ -82,7 +82,7 @@ export default function PlayerDetail() {
                 </span>
               </div>
             ))}
-            <p className="text-2xs text-surface-500 pt-1">
+            <p className="note pt-1">
               The {player.shap.length} biggest factors, in points. Smaller ones make up the rest.
             </p>
           </div>

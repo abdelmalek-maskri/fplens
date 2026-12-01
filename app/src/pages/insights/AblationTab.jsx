@@ -71,7 +71,7 @@ export default function AblationTab({ ablationConfigs, ablationSignificance, int
                         <span className="badge bg-info-500/20 text-info-400">Best</span>
                       )}
                     </div>
-                    <p className="text-xs text-surface-500 mt-0.5">{config.description}</p>
+                    <p className="note mt-0.5">{config.description}</p>
                   </td>
                   <td className="py-2.5 px-3 text-xs text-surface-600">{config.features}</td>
                   <td className="py-2.5 px-3 font-data tabular-nums">
@@ -205,7 +205,7 @@ export default function AblationTab({ ablationConfigs, ablationSignificance, int
             <p className="text-sm text-surface-800 font-medium">
               Yes, injury data measurably improves predictions
             </p>
-            <p className="text-xs text-surface-500 mt-1">
+            <p className="note mt-1">
               Adding injuries cuts the average miss by 0.69% (p {"<"} 0.001). Structured injury data
               adds signal beyond playing time patterns.
             </p>
@@ -217,7 +217,7 @@ export default function AblationTab({ ablationConfigs, ablationSignificance, int
             <p className="text-sm text-surface-800 font-medium">
               Yes, news adds a small but real improvement
             </p>
-            <p className="text-xs text-surface-500 mt-1">
+            <p className="note mt-1">
               Adding news cuts the average miss by 0.15% (p = 0.006). Guardian sentiment captures
               soft contextual signals the structured data misses.
             </p>
@@ -229,7 +229,7 @@ export default function AblationTab({ ablationConfigs, ablationSignificance, int
             <p className="text-sm text-surface-800 font-medium">
               Synergistic,combining both exceeds the sum of individual gains
             </p>
-            <p className="text-xs text-surface-500 mt-1">
+            <p className="note mt-1">
               B → D improvement is significant (p {"<"} 0.001). The +
               {interactionEffect.synergy.toFixed(2)}% synergy shows injury and news features
               interact: news captures signals that structured injury data misses, and vice versa.

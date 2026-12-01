@@ -53,9 +53,7 @@ export default function OptimalXI() {
 
         {plannerData.models?.length > 1 && (
           <div className="ml-auto flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
-              Picked by
-            </span>
+            <span className="field-label">Picked by</span>
             <select
               value={plannerData.selected}
               onChange={(e) => setModelId(e.target.value)}
