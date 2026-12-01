@@ -31,15 +31,48 @@ function FilterChip({ active, onClick, children, ...props }) {
   return (
     <button
       onClick={onClick}
-      className={`px-2 py-1 rounded border text-xs transition-colors ${
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
         active
-          ? "border-brand-600/50 bg-brand-600/10 text-brand-500"
-          : "border-surface-300 text-surface-600 hover:text-surface-800 hover:border-surface-400"
+          ? "border-warning-500/40 bg-warning-500/15 text-warning-700"
+          : "border-surface-300 bg-white text-surface-600 hover:border-warning-500/40 hover:text-surface-900"
       }`}
       {...props}
     >
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${active ? "bg-warning-500" : "bg-surface-400"}`}
+      />
       {children}
     </button>
+  );
+}
+
+// A segmented group, not four separate chips: only one panel can be open, so
+// one control with one highlighted segment says that, where four independent
+// outlines said the opposite. Deliberately unlike the solid toggles on the
+// accuracy page, which open two things that sit side by side.
+function PanelSegments({ panels, open, onSelect }) {
+  return (
+    <div className="inline-flex items-center gap-1 rounded-full border border-surface-300 bg-surface-200 p-1">
+      {panels.map((p) => {
+        const active = open === p.id;
+        return (
+          <button
+            key={p.id}
+            onClick={() => onSelect(active ? "" : p.id)}
+            aria-expanded={active}
+            aria-controls="dashboard-panel"
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              active
+                ? "bg-white text-brand-700 shadow-sm ring-1 ring-brand-600/30"
+                : "text-surface-600 hover:text-surface-900"
+            }`}
+          >
+            {p.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -170,8 +203,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 stagger">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-surface-500 tabular-nums">
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="text-sm font-semibold text-surface-600 tabular-nums">
             {filteredPredictions.length === predictions.length
               ? `${predictions.length} players`
               : `${filteredPredictions.length} of ${predictions.length} players`}
@@ -190,26 +223,18 @@ export default function Dashboard() {
               Watch were a tab strip below the table. Fifty rows and a
               pagination bar sat in between, so nobody scrolled that far. One
               accordion, all four, above the table. */}
-          {PANELS.map((p) => (
-            <FilterChip
-              key={p.id}
-              active={panel === p.id}
-              onClick={() => setParam("panel", panel === p.id ? "" : p.id)}
-              aria-expanded={panel === p.id}
-              aria-controls="dashboard-panel"
-            >
-              {p.label} {panel === p.id ? "▴" : "▾"}
-            </FilterChip>
-          ))}
+          <PanelSegments panels={PANELS} open={panel} onSelect={(id) => setParam("panel", id)} />
         </div>
         <div className="flex items-center gap-3">
           {models.length > 0 && (
             <label className="flex items-center gap-2">
-              <span className="text-xs text-surface-500">Model</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
+                Model
+              </span>
               <select
                 value={selectedModel || models[0]?.id || ""}
                 onChange={(e) => setSelectedModel(e.target.value)}
-                className="bg-surface-200 border border-surface-300 rounded px-2 py-1 text-xs text-surface-700 focus:outline-none cursor-pointer"
+                className="select-field"
               >
                 {models.map((m) => (
                   <option key={m.id} value={m.id}>
