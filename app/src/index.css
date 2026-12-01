@@ -285,9 +285,13 @@
     @apply btn bg-brand-700 text-white hover:bg-brand-600 active:bg-brand-800;
   }
 
+  /* The same chassis as select-field: white, a hairline that turns brand, a
+     soft lift. A secondary button and a select sit side by side often enough
+     that two different outlines read as two different kinds of control. */
   .btn-secondary {
-    @apply btn bg-surface-200 text-surface-700 border border-surface-300
-           hover:bg-surface-300 hover:text-surface-900 hover:border-surface-400;
+    @apply btn rounded-lg border border-surface-300 bg-white px-3.5 py-2 font-semibold
+           text-surface-700 shadow-sm transition
+           hover:border-brand-600 hover:text-surface-900 hover:shadow;
   }
 
   .btn-ghost {
@@ -326,6 +330,41 @@
   }
 
   /* Section label — reusable heading for content groups */
+  /* Explanatory copy: the sentence under a heading, a chart or a stat. It was
+     text-xs on surface-500 in more than twenty places, so every sentence on
+     the site rendered a step below the table rows it was explaining. Prose
+     gets the body size; xs and 2xs are for column headers, pills and the
+     dense metadata under a name. */
+  .note {
+    @apply text-sm text-surface-500;
+  }
+
+  /* The label beside a select. Shared for the same reason select-field is:
+     it was the same class string on four pages. */
+  /* The segmented control: a track with the chosen segment lifted out of it.
+     Three places use it with different semantics, a disclosure on the
+     dashboard and a plain toggle on the other two, so the look is shared as
+     classes rather than forced into one component. Each of the three used to
+     draw its own, and all three looked different. */
+  .segmented {
+    @apply inline-flex flex-wrap items-center gap-1 rounded-2xl border border-surface-300
+           bg-surface-200 p-1;
+  }
+
+  .segment {
+    @apply rounded-full px-3.5 py-1.5 text-xs font-semibold text-surface-600
+           transition-all hover:text-surface-900;
+  }
+
+  /* Defined after .segment so it wins where the two set the same property. */
+  .segment-on {
+    @apply bg-white text-brand-700 shadow-sm ring-1 ring-brand-600/30 hover:text-brand-700;
+  }
+
+  .field-label {
+    @apply text-sm font-semibold uppercase tracking-wide text-surface-500;
+  }
+
   .section-label {
     @apply text-xs font-medium text-surface-500 uppercase tracking-wide;
   }

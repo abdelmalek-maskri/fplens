@@ -62,7 +62,13 @@ const Sidebar = forwardRef(function Sidebar({ open, onClose, gwData }, ref) {
               <span className="text-white font-bold text-2xs leading-none">FL</span>
             </div>
             <div>
-              <h1 className="font-semibold text-surface-900 text-sm leading-none">FPLens</h1>
+              {/* The site's name, not the page's. It was an h1, which left every
+                  page with two of them once the content gained a real
+                  heading, and the one naming the page is the one that
+                  should win. */}
+              <span className="block font-semibold text-surface-900 text-sm leading-none">
+                FPLens
+              </span>
               <p className="text-2xs text-surface-500 mt-0.5">
                 {currentGw ? `Gameweek ${currentGw}` : "—"}
               </p>
