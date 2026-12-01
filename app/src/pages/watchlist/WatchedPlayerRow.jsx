@@ -3,7 +3,17 @@ import TeamBadge from "../../components/badges/TeamBadge";
 
 // Wide enough for the headers at their current size. "Opponent" wrapped in the
 // 4rem column the shorter "Next" used to fit in.
-export const ROW_COLS = "grid grid-cols-[1fr_6rem_5rem_6rem_6rem_2.5rem] items-center gap-3";
+//
+// The five fixed columns and their gaps come to 29.25rem before the name gets
+// anything, which is wider than a phone. The name column therefore has a floor
+// rather than a bare 1fr, and the page puts the whole table in a scroll
+// container at ROW_MIN_WIDTH, so a narrow screen scrolls the table instead of
+// the page. Header and rows share this definition, so they cannot drift apart.
+export const ROW_COLS =
+  "grid grid-cols-[minmax(9rem,1fr)_6rem_5rem_6rem_6rem_2.5rem] items-center gap-3";
+
+// 9rem of name plus 29.25rem of fixed columns and gaps.
+export const ROW_MIN_WIDTH = "min-w-[38.25rem]";
 
 function WatchedPlayerRow({ p, onNavigate, onRemove }) {
   return (

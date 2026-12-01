@@ -57,9 +57,19 @@ function SuggestedSection({ allPlayers, watchedIds, onAdd }) {
             {/* The right-hand figure was a bare number with nothing naming
                 it. On a page of forms, prices and transfer counts, a lone
                 5.2 could have been any of them. */}
-            <div className="mt-3 flex items-center justify-between border-b border-surface-300/60 pb-1.5 text-xs uppercase tracking-wide text-surface-500">
-              <span>Player</span>
+            <div className="mt-3 flex items-center gap-3 border-b border-surface-300/60 pb-1.5 text-xs uppercase tracking-wide text-surface-500">
+              <span className="flex-1">Player</span>
               <span>Pred. pts</span>
+              {/* A copy of the Watch button with nothing showing, so the
+                  header reserves the same width the button takes in a row.
+                  justify-between put the label at the card's right edge,
+                  which is where the button sits, not the number. */}
+              <span
+                aria-hidden="true"
+                className="invisible shrink-0 border px-3 py-1.5 text-xs font-semibold"
+              >
+                + Watch
+              </span>
             </div>
 
             {[...eligible]

@@ -5,7 +5,7 @@ import { useWatchlist } from "../hooks";
 import Loading from "../components/feedback/Loading";
 import ErrorState from "../components/feedback/ErrorState";
 import SuggestedSection from "./watchlist/SuggestedSection";
-import WatchedPlayerRow, { ROW_COLS } from "./watchlist/WatchedPlayerRow";
+import WatchedPlayerRow, { ROW_COLS, ROW_MIN_WIDTH } from "./watchlist/WatchedPlayerRow";
 
 export default function Watchlist() {
   const navigate = useNavigate();
@@ -98,25 +98,34 @@ export default function Watchlist() {
 
         {watchedPlayers.length > 0 ? (
           <div className="card mt-3 max-w-5xl p-4">
-            <div className={`${ROW_COLS} pb-2 text-xs text-surface-500 uppercase tracking-wide`}>
-              <span>Player</span>
-              {/* "Predicted", "Next" and "Owned" each named a column without
+            {/* The fixed columns are wider than a phone, so the table scrolls
+                rather than the page. The header rides inside the same scroll
+                container, or it would slide out of line with the rows. */}
+            <div className="overflow-x-auto">
+              <div className={ROW_MIN_WIDTH}>
+                <div
+                  className={`${ROW_COLS} pb-2 text-xs text-surface-500 uppercase tracking-wide`}
+                >
+                  <span>Player</span>
+                  {/* "Predicted", "Next" and "Owned" each named a column without
                   saying what was in it. The figures are points, an opponent
                   and a percentage, which is three different things. */}
-              <span className="text-right">Pred. pts</span>
-              <span className="text-right">Form</span>
-              <span className="text-right">Opponent</span>
-              <span className="text-right">Owned %</span>
-              <span />
+                  <span className="text-right">Pred. pts</span>
+                  <span className="text-right">Form</span>
+                  <span className="text-right">Opponent</span>
+                  <span className="text-right">Owned %</span>
+                  <span />
+                </div>
+                {watchedPlayers.map((p) => (
+                  <WatchedPlayerRow
+                    key={p.element}
+                    p={p}
+                    onNavigate={navigate}
+                    onRemove={() => remove(p.element)}
+                  />
+                ))}
+              </div>
             </div>
-            {watchedPlayers.map((p) => (
-              <WatchedPlayerRow
-                key={p.element}
-                p={p}
-                onNavigate={navigate}
-                onRemove={() => remove(p.element)}
-              />
-            ))}
           </div>
         ) : (
           // The old empty state was one grey sentence pointing at a button on

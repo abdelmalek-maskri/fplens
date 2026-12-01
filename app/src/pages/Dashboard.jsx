@@ -53,7 +53,9 @@ function FilterChip({ active, onClick, children, ...props }) {
 // accuracy page, which open two things that sit side by side.
 function PanelSegments({ panels, open, onSelect }) {
   return (
-    <div className="inline-flex items-center gap-1 rounded-full border border-surface-300 bg-surface-200 p-1">
+    // Wraps too: four labels do not fit a phone on one line, and to the row
+    // outside this is a single child it cannot split.
+    <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-surface-300 bg-surface-200 p-1">
       {panels.map((p) => {
         const active = open === p.id;
         return (
@@ -202,7 +204,10 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6 stagger">
-      <div className="flex items-center justify-between">
+      {/* Wraps because neither child can shrink: the segment group holds four
+          labels and the selector holds a model name. Without this the row ran
+          past the viewport on a phone and took the selector off screen. */}
+      <div className="flex flex-wrap items-center justify-between gap-y-3">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="text-sm font-semibold text-surface-600 tabular-nums">
             {filteredPredictions.length === predictions.length

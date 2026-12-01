@@ -113,3 +113,47 @@ describe("worth a look", () => {
     expect(added).toContain(3);
   });
 });
+
+// All three from review on #67, and all three only show up at phone width.
+describe("narrow screens", () => {
+  const TRACK = "grid-cols-[minmax(9rem,1fr)_6rem_5rem_6rem_6rem_2.5rem]";
+
+  beforeEach(() => {
+    state.watched = [player(4, "Spare")];
+  });
+
+  // "Owned %" rather than "Pred. pts": the latter also heads every suggestion
+  // card, so it does not identify this table.
+  const header = () => screen.getByText("Owned %").closest("div");
+  const row = () => screen.getByText("Spare").closest(".grid");
+
+  it("puts the table in a scroll container, so the page does not scroll sideways", () => {
+    // The fixed columns come to 29.25rem before the name gets anything, which
+    // is wider than a phone. Something has to absorb that.
+    renderPage();
+    expect(header().closest(".overflow-x-auto")).not.toBeNull();
+  });
+
+  it("scrolls the header with the rows rather than away from them", () => {
+    renderPage();
+    expect(header().closest(".overflow-x-auto")).toBe(row().closest(".overflow-x-auto"));
+  });
+
+  it("keeps header and rows on one track definition", () => {
+    renderPage();
+    expect(header().className).toContain(TRACK);
+    expect(row().className).toContain(TRACK);
+  });
+});
+
+describe("worth a look alignment", () => {
+  it("puts Pred. pts over the number, not over the Watch button", () => {
+    renderPage();
+    const header = screen.getByText("In form").closest(".card").querySelector(".border-b");
+    // justify-between pushed the label to the card's right edge, which is
+    // where the button sits. The header reserves the button's width instead.
+    expect(header.className).not.toContain("justify-between");
+    expect(header.lastElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(header.lastElementChild).toHaveTextContent("+ Watch");
+  });
+});
