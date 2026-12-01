@@ -172,6 +172,33 @@
     @apply status-dot bg-surface-400;
   }
 
+  /* Form controls. Every one of these changes what the whole page shows, so
+     they are sized to be found rather than tucked into a corner. Shared
+     because they sat on four pages as four near-identical class strings and
+     drifted apart the moment one of them was touched. */
+  /* The native arrow is drawn by the OS, so it ignores the type around it and
+     looks different on every platform. Replaced with one matching the icon
+     weight used elsewhere, which is also why the control can go back to a
+     hairline border: the value's own weight carries it, and a 2px grey
+     rectangle only drew the eye to the box rather than to what it says. */
+  .select-field {
+    @apply cursor-pointer rounded-lg border border-surface-300 bg-white py-2 pl-3.5 pr-9
+           text-sm font-semibold text-surface-900 shadow-sm transition
+           hover:border-brand-600 hover:shadow focus:border-brand-600;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23666460' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem 1rem;
+  }
+
+  .input-field {
+    @apply rounded-lg border border-surface-300 bg-white px-3.5 py-2 text-sm
+           text-surface-900 shadow-sm placeholder:text-surface-400 transition-colors
+           hover:border-brand-600 focus:border-brand-600;
+  }
+
   /* Navigation */
   .nav-item {
     @apply flex items-center gap-2.5 px-2.5 py-1.5 rounded text-sm text-surface-600
