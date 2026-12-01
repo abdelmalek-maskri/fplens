@@ -53,12 +53,14 @@ export default function OptimalXI() {
 
         {plannerData.models?.length > 1 && (
           <div className="ml-auto flex items-center gap-2">
-            <span className="text-xs text-surface-500">Picked by</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-surface-500">
+              Picked by
+            </span>
             <select
               value={plannerData.selected}
               onChange={(e) => setModelId(e.target.value)}
               aria-label="Which model picks the squad"
-              className="bg-surface-200 border border-surface-300 rounded px-3 py-1.5 text-sm text-surface-800 focus:outline-none cursor-pointer"
+              className="select-field"
             >
               {plannerData.models.map((m) => (
                 <option key={m.id} value={m.id}>
