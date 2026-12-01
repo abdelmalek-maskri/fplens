@@ -90,10 +90,16 @@ const snapshotCache = new Map();
 // nobody reads.
 let schemaWarned = false;
 
+// The in-flight or most recent /api/news promise. See getNews.
+let newsHit = null;
+
 /** Drop every memoised snapshot file. For tests, and for /api/refresh. */
 export function clearSnapshotCache() {
   snapshotCache.clear();
   schemaWarned = false;
+  // Memoised in this module too, so a test that clears one and not the other
+  // would carry a promise across cases.
+  newsHit = null;
 }
 
 /**
@@ -223,8 +229,42 @@ export function getModelInsights() {
 // free-tier instance and an empty server cache at once: ~43s to wake the
 // container, then ~78s for the Guardian fetch. Everything else here reads a
 // static file from this origin and answers in milliseconds.
+//
+// Memoised for a different reason than the snapshot files: not to save a
+// download, but so a reader who opens this page is joining a request that
+// started while they were still on another one. The TTL matches the server's
+// own cache, so expiring sooner would only buy a round trip to the same
+// articles.
+const NEWS_TTL = 3_600_000;
+
 export function getNews() {
-  return apiFetch("/api/news", { timeout: 150_000 });
+  if (newsHit && Date.now() - newsHit.at < NEWS_TTL) return newsHit.promise;
+
+  const promise = apiFetch("/api/news", { timeout: 150_000 }).catch((err) => {
+    // A remembered failure would make the hook's retry a no-op and leave the
+    // page broken for the rest of the hour.
+    newsHit = null;
+    throw err;
+  });
+  newsHit = { promise, at: Date.now() };
+  return promise;
+}
+
+/**
+ * Start the news fetch before anyone asks for it.
+ *
+ * This is the only call on the site that can take two minutes: the free-tier
+ * instance sleeps, so a cold visit pays ~43s to wake the container and then
+ * ~78s for the Guardian fetch. Nothing else touches the API on most visits,
+ * so the instance is usually asleep when the news page is opened.
+ *
+ * Running it in the background turns that wait into time the reader spends on
+ * whatever page they are already reading.
+ */
+export function prefetchNews() {
+  // Fire and forget. The failure belongs to whoever opens the page, where it
+  // can be shown; here it would only be an unhandled rejection in the console.
+  getNews().catch(() => {});
 }
 
 // The snapshot always covers GW+1 through GW+3, and the planner narrows it

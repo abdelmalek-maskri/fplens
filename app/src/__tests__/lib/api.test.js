@@ -9,6 +9,7 @@ import {
   getPlayer,
   getModelInsights,
   getNews,
+  prefetchNews,
   getMultiGW,
   getStatus,
   refresh,
@@ -125,6 +126,30 @@ describe("GET endpoints", () => {
     // committed, so headlines must never be written to a file.
     await getNews();
     expect(mockFetch.mock.calls[0][0]).toBe("http://127.0.0.1:8000/api/news");
+  });
+
+  // The news page used to start its own fetch on mount, so a reader who spent
+  // a minute on the dashboard still paid the full cold-start wait when they
+  // reached it. These cover the memo that lets a prefetch be joined.
+  it("joins an in-flight news fetch instead of starting a second one", async () => {
+    prefetchNews();
+    await getNews();
+    expect(mockFetch.mock.calls.filter((c) => c[0].endsWith("/api/news"))).toHaveLength(1);
+  });
+
+  it("does not remember a failed news fetch", async () => {
+    mockFetch.mockRejectedValueOnce(new Error("asleep"));
+    await expect(getNews()).rejects.toThrow();
+
+    // The hook retries once, which a remembered rejection would turn into a
+    // no-op that left the page broken for the rest of the hour.
+    await getNews();
+    expect(mockFetch.mock.calls.filter((c) => c[0].endsWith("/api/news"))).toHaveLength(2);
+  });
+
+  it("swallows a prefetch failure, since nobody is looking at that page yet", async () => {
+    mockFetch.mockRejectedValueOnce(new Error("asleep"));
+    await expect(Promise.resolve(prefetchNews())).resolves.toBeUndefined();
   });
 
   it("getTeam passes fplId in path", async () => {
