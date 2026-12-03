@@ -279,3 +279,30 @@ def test_a_player_with_no_club_still_scores():
     actuals = {1: {"total_points": 8, "minutes": 90}}
     out = accuracy.score_xi(_xi_log(), actuals, {}, {})
     assert out["players"][0]["team"] == ""
+
+
+def test_history_records_each_model_s_own_xi_total(tmp_path):
+    """The season chart lets a reader switch models, so one shared total would
+    not move when they did."""
+    path = tmp_path / "history.json"
+    result = _result(5)
+    result["models"] = {
+        "config_d": {"spearman": 0.7, "mae": 1.2, "count": 600, "players": [], "xi": {"points": 57}},
+        "baseline": {"spearman": 0.6, "mae": 1.3, "count": 600, "players": [], "xi": {"points": 50}},
+    }
+    out = accuracy.update_history(result, path)
+    models = out["gameweeks"][0]["models"]
+
+    assert models["config_d"]["points"] == 57
+    assert models["baseline"]["points"] == 50
+
+
+def test_a_model_with_no_logged_xi_records_no_total(tmp_path):
+    """Gameweeks scored before per-model XI logging have only the default
+    model's eleven, and inventing one for the rest would be a lie."""
+    path = tmp_path / "history.json"
+    result = _result(5)
+    result["models"]["config_d"].pop("xi", None)
+    out = accuracy.update_history(result, path)
+
+    assert "points" not in out["gameweeks"][0]["models"]["config_d"]

@@ -6,19 +6,22 @@ import { renderHook, waitFor } from "@testing-library/react";
 vi.mock("../../lib/api", async (importOriginal) => ({
   ...(await importOriginal()),
   getAccuracy: vi.fn(),
+  getAccuracyHistory: vi.fn(),
   getModels: vi.fn(),
   getManifest: vi.fn(),
 }));
 
-import { getAccuracy, getModels, getManifest, ApiError } from "../../lib/api";
+import { getAccuracy, getAccuracyHistory, getModels, getManifest, ApiError } from "../../lib/api";
 import { useAccuracy } from "../../hooks/useAccuracy";
 
 const SCORED = { gameweek: 9, final: true, models: { config_d: { mae: 1.03 } } };
+const HISTORY = { season: "2025-26", gameweeks: [{ gameweek: 9, models: {}, xi: {} }] };
 const MODELS = [{ id: "config_d", name: "Config D" }];
 const MANIFEST = { default_model: "config_d" };
 
 beforeEach(() => {
   getAccuracy.mockResolvedValue(SCORED);
+  getAccuracyHistory.mockResolvedValue(HISTORY);
   getModels.mockResolvedValue(MODELS);
   getManifest.mockResolvedValue(MANIFEST);
 });
@@ -32,7 +35,26 @@ describe("useAccuracy", () => {
       names: { config_d: "Config D" },
       defaultModel: "config_d",
     });
+    expect(result.current.data.history).toHaveLength(1);
     expect(result.current.error).toBeNull();
+  });
+
+  // A repository whose job has only ever run once has no history file, and the
+  // page is still worth showing without it.
+  it("treats a missing history as an empty season, not an error", async () => {
+    getAccuracyHistory.mockRejectedValue(new ApiError("Not found.", 404));
+    const { result } = renderHook(() => useAccuracy());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.data.history).toEqual([]);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("reports a history that fails for any other reason", async () => {
+    // A 500 is the snapshot being broken, not a season that has not started.
+    getAccuracyHistory.mockRejectedValue(new ApiError("Server error.", 500));
+    const { result } = renderHook(() => useAccuracy());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBeInstanceOf(ApiError);
   });
 
   it("treats a missing accuracy file as no gameweek scored, not an error", async () => {

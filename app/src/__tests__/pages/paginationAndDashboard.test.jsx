@@ -23,7 +23,7 @@ vi.mock("../../hooks", async (importOriginal) => {
   const accuracy = {
     gameweek: 1,
     final: true,
-    names: { model: "Model" },
+    names: { model: "Model", rival: "Rival" },
     models: {
       model: {
         xi: {
@@ -44,7 +44,29 @@ vi.mock("../../hooks", async (importOriginal) => {
           actual: 2,
         })),
       },
+      rival: { spearman: 0.6, mae: 1.1, count: 1, players: [] },
     },
+    // Three weeks, with the model placing 1st, 2nd and 1st, and its eleven
+    // ahead of the average in two of them.
+    history: [
+      // Week 1 has no eleven for the rival, so the "same gameweeks" total
+      // covers weeks 2 and 3 only.
+      {
+        gameweek: 1,
+        models: { model: { spearman: 0.7, points: 61 }, rival: { spearman: 0.6 } },
+        xi: { points: 61, average_manager: 55 },
+      },
+      {
+        gameweek: 2,
+        models: { model: { spearman: 0.5, points: 30 }, rival: { spearman: 0.8, points: 44 } },
+        xi: { points: 30, average_manager: 50 },
+      },
+      {
+        gameweek: 3,
+        models: { model: { spearman: 0.9, points: 70 }, rival: { spearman: 0.4, points: 20 } },
+        xi: { points: 70, average_manager: 48 },
+      },
+    ],
   };
   return {
     ...actual,
@@ -129,12 +151,12 @@ describe("dashboard fixtures and empty state", () => {
   it("prioritizes search guidance and retains flagged guidance without a search", () => {
     renderPage(<Dashboard />, "/?flagged=1&pos=DEF");
     expect(screen.getByText(/No flagged players in this position/)).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Search players" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search players" }), {
       target: { value: "missing" },
     });
     expect(screen.getByText("Try a different search or adjust your filters.")).toBeInTheDocument();
     expect(screen.queryByText(/No flagged players in this position/)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Search players" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search players" }), {
       target: { value: "" },
     });
     expect(screen.getByText(/No flagged players in this position/)).toBeInTheDocument();
@@ -236,7 +258,7 @@ describe("Accuracy XI pitch and search", () => {
     renderPage(<Accuracy />);
     expect(screen.getByText("Result 1")).toBeInTheDocument();
     expect(screen.getByText("Result 2")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Search players" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search players" }), {
       target: { value: "result 2" },
     });
     expect(screen.getByText("Result 2")).toBeInTheDocument();
@@ -249,7 +271,7 @@ describe("Accuracy XI pitch and search", () => {
     renderPage(<Accuracy />);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Result 51")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Search players" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search players" }), {
       target: { value: "result 2" },
     });
     expect(screen.getByText("Result 2")).toBeInTheDocument();
@@ -334,5 +356,96 @@ describe("dashboard header at phone width", () => {
     // stylesheet, so this asserts the group uses that class. That the class
     // itself wraps is checked against the built CSS, not here.
     expect(segment().parentElement.className).toContain("segmented");
+  });
+});
+
+// One gameweek says very little: an eleven can be well chosen and still land a
+// badly. The job has been writing this record since its first run and the page
+// never read it.
+describe("season history", () => {
+  const toggle = () => screen.getByRole("button", { name: /all season/ });
+  const open = () => {
+    renderPage(<Accuracy />);
+    fireEvent.click(toggle());
+  };
+  const figure = (label) =>
+    screen.getAllByText(label).find((el) => el.className.includes("uppercase"))
+      .previousElementSibling.textContent;
+
+  it("stays behind a button, like the two pitches", () => {
+    renderPage(<Accuracy />);
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Gameweeks it beat the average")).toBeNull();
+  });
+
+  it("leads with figures rather than a paragraph", () => {
+    open();
+    // 61 + 30 + 70 against 55 + 50 + 48, ahead in two of the three.
+    expect(figure("Scored by this model's eleven")).toBe("161pts");
+    expect(figure("Scored by the average manager")).toBe("153pts");
+    expect(figure("Gameweeks it beat the average")).toBe("2 of 3");
+  });
+
+  it("totals every model over the weeks they all have, not their own best run", () => {
+    // The rival has no eleven in week 1, so a total over all three weeks would
+    // let the model win by turning up rather than by scoring.
+    open();
+    expect(screen.getByText(/Over the 2 gameweeks all 2 have an eleven for/)).toBeInTheDocument();
+    const totals = screen.getByLabelText("Each model's total over the same gameweeks");
+    expect(totals.textContent).toContain("100");
+    expect(totals.textContent).toContain("64");
+  });
+
+  it("says the elevens were never actually played", () => {
+    open();
+    expect(screen.getByText(/No one played these elevens/)).toBeInTheDocument();
+  });
+
+  it("names the two colours rather than leaving them to be guessed", () => {
+    open();
+    // getByText matches the Swatch wrapper, and the colour chip is its first
+    // child rather than a sibling.
+    const legend = screen.getByText("Average manager");
+    expect(legend.firstElementChild.className).toContain("bg-info-500");
+  });
+});
+
+describe("season history model selector", () => {
+  const open = () => {
+    renderPage(<Accuracy />);
+    fireEvent.click(screen.getByRole("button", { name: /all season/ }));
+  };
+
+  it("has its own, since the page's sits a long scroll above", () => {
+    open();
+    const inCard = within(document.getElementById("accuracy-season"));
+    expect(inCard.getByRole("combobox")).toBeInTheDocument();
+  });
+
+  // The season card used to sit inside the block that renders this gameweek's
+  // eleven, so choosing a model with none took the card and its own selector
+  // down together, leaving no way back.
+  it("survives a model that has no eleven for the current gameweek", () => {
+    open();
+    const card = document.getElementById("accuracy-season");
+    fireEvent.change(within(card).getByRole("combobox"), { target: { value: "rival" } });
+    expect(document.getElementById("accuracy-season")).not.toBeNull();
+  });
+
+  it("drives the same choice as the one at the top of the page", () => {
+    open();
+    const card = document.getElementById("accuracy-season");
+    fireEvent.change(within(card).getByRole("combobox"), { target: { value: "rival" } });
+
+    // Both selectors now read "rival", and the card's figures follow it: the
+    // rival's 44 + 20 over the two weeks it has an eleven for.
+    for (const select of screen.getAllByRole("combobox")) {
+      expect(select).toHaveValue("rival");
+    }
+    const figure = screen
+      .getAllByText("Scored by this model's eleven")
+      .find((el) => el.className.includes("uppercase"));
+    // The rival's 44 + 20 over the two weeks it has an eleven for.
+    expect(figure.previousElementSibling.textContent).toBe("64pts");
   });
 });

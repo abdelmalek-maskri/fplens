@@ -279,6 +279,13 @@ export function getAccuracy() {
   return request("", "/accuracy.json");
 }
 
+// Every gameweek scored so far, written beside accuracy.json by the same job.
+// Holds only the per-model figures and the eleven's total, not the player
+// rows, so the whole season costs less than one gameweek's detail.
+export function getAccuracyHistory() {
+  return request("", "/accuracy_history.json");
+}
+
 export function refresh(secret = "dev-secret") {
   // Sync drops the API's cached squads. Leaving the memoised snapshot files in
   // place would mean the button refreshes half the page and silently not the

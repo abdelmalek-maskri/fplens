@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getAccuracy, getModels, getManifest, ApiError } from "../lib/api";
+import { getAccuracy, getAccuracyHistory, getModels, getManifest, ApiError } from "../lib/api";
 
 export function useAccuracy() {
   const [data, setData] = useState(null);
@@ -21,15 +21,28 @@ export function useAccuracy() {
 
     // defaultModel matters because gameweeks scored before per-model XI logging
     // have only that model's team, kept at the top level of the file.
-    Promise.all([scored, getModels(), getManifest()])
-      .then(([results, models, manifest]) => {
+    // The season's record. Absent on a repository whose job has only ever run
+    // once, and the page is still worth showing without it, so a 404 is an
+    // empty season rather than an error.
+    const history = getAccuracyHistory().catch((err) => {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    });
+
+    Promise.all([scored, history, getModels(), getManifest()])
+      .then(([results, past, models, manifest]) => {
         if (cancelled) return;
         if (results === null) {
           setData(null);
           return;
         }
         const names = Object.fromEntries(models.map((m) => [m.id, m.name]));
-        setData({ ...results, names, defaultModel: manifest.default_model });
+        setData({
+          ...results,
+          names,
+          defaultModel: manifest.default_model,
+          history: past?.gameweeks ?? [],
+        });
       })
       .catch((err) => {
         if (!cancelled) setError(err);
