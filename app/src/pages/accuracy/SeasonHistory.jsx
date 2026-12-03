@@ -222,7 +222,12 @@ export default function SeasonHistory({ weeks, modelId, modelIds, names, onModel
   // like with like: per-model XI logging started partway through the season,
   // and a longer record would otherwise win by turning up.
   const ids = Object.keys(weeks[weeks.length - 1].models);
-  const common = weeks.filter((w) => ids.every((id) => Number.isFinite(w.models[id]?.points)));
+  const common = weeks.filter(
+    (w) =>
+      Number.isFinite(w.xi?.average_manager) &&
+      ids.every((id) => Number.isFinite(w.models[id]?.points))
+  );
+  if (!common.length) return null;
   const rows = ids
     .map((id) => ({
       id,
@@ -230,12 +235,9 @@ export default function SeasonHistory({ weeks, modelId, modelIds, names, onModel
       total: common.reduce((sum, w) => sum + w.models[id].points, 0),
     }))
     .sort((a, b) => b.total - a.total);
-  const commonAverage = common.reduce((sum, w) => sum + w.xi.average_manager, 0);
-
-  const mineWeeks = weeks.filter((w) => Number.isFinite(w.models[modelId]?.points));
-  const mineTotal = mineWeeks.reduce((sum, w) => sum + w.models[modelId].points, 0);
-  const mineAverage = mineWeeks.reduce((sum, w) => sum + w.xi.average_manager, 0);
-  const ahead = mineWeeks.filter((w) => w.models[modelId].points > w.xi.average_manager).length;
+  const average = common.reduce((sum, w) => sum + w.xi.average_manager, 0);
+  const mineTotal = common.reduce((sum, w) => sum + w.models[modelId].points, 0);
+  const ahead = common.filter((w) => w.models[modelId].points > w.xi.average_manager).length;
 
   return (
     <div className="card p-5">
@@ -251,13 +253,13 @@ export default function SeasonHistory({ weeks, modelId, modelIds, names, onModel
             className="text-brand-700"
           />
           <Figure
-            value={mineAverage}
+            value={average}
             unit="pts"
             label="Scored by the average manager"
             className="text-info-600"
           />
           <Figure
-            value={`${ahead} of ${mineWeeks.length}`}
+            value={`${ahead} of ${common.length}`}
             label="Gameweeks it beat the average"
             className="text-surface-900"
           />
@@ -287,17 +289,15 @@ export default function SeasonHistory({ weeks, modelId, modelIds, names, onModel
             <Swatch className="bg-info-500">Average manager</Swatch>
           </p>
           <div className="mt-3">
-            <WeeklyPoints weeks={weeks} modelId={modelId} />
+            <WeeklyPoints weeks={common} modelId={modelId} />
           </div>
         </div>
 
         <div>
           <p className="text-sm font-semibold text-surface-900">Season total, every model</p>
-          <p className="note mt-1">
-            Over the {common.length} gameweeks all {ids.length} have an eleven for.
-          </p>
+          <p className="note mt-1">Every model, same {common.length} gameweeks.</p>
           <div className="mt-3">
-            <ModelTotals rows={rows} modelId={modelId} averageTotal={commonAverage} />
+            <ModelTotals rows={rows} modelId={modelId} averageTotal={average} />
           </div>
         </div>
       </div>
@@ -307,7 +307,9 @@ export default function SeasonHistory({ weeks, modelId, modelIds, names, onModel
           not what it did. */}
       <p className="note mt-4 border-t border-surface-300/60 pt-3">
         No one played these elevens. Each is the team that model would have picked before the
-        deadline, scored afterwards.
+        deadline, scored afterwards. The average manager is FPL&apos;s own figure for the gameweek.
+        Earlier gameweeks are left out: only one model has an eleven on record for them, so
+        including them would compare different runs.
       </p>
     </div>
   );

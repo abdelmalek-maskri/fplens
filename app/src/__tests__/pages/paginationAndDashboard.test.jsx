@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import Dashboard from "../../pages/Dashboard";
 import Accuracy from "../../pages/Accuracy";
 
-const state = vi.hoisted(() => ({ fixtures: { data: null, error: null } }));
+const state = vi.hoisted(() => ({ fixtures: { data: null, error: null }, history: null }));
 
 vi.mock("../../hooks", async (importOriginal) => {
   const actual = await importOriginal();
@@ -73,7 +73,7 @@ vi.mock("../../hooks", async (importOriginal) => {
     usePredictions: () => ({ data: { predictions }, models: [], isLoading: false, error: null }),
     useFixtures: () => state.fixtures,
     useAccuracy: () => ({
-      data: accuracy,
+      data: state.history ? { ...accuracy, history: state.history } : accuracy,
       isLoading: false,
       error: null,
     }),
@@ -92,6 +92,7 @@ function renderPage(page, path = "/") {
 
 beforeEach(() => {
   state.fixtures = { data: null, error: null };
+  state.history = null;
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
@@ -380,17 +381,37 @@ describe("season history", () => {
 
   it("leads with figures rather than a paragraph", () => {
     open();
-    // 61 + 30 + 70 against 55 + 50 + 48, ahead in two of the three.
-    expect(figure("Scored by this model's eleven")).toBe("161pts");
-    expect(figure("Scored by the average manager")).toBe("153pts");
-    expect(figure("Gameweeks it beat the average")).toBe("2 of 3");
+    expect(figure("Scored by this model's eleven")).toBe("100pts");
+    expect(figure("Scored by the average manager")).toBe("98pts");
+    expect(figure("Gameweeks it beat the average")).toBe("1 of 2");
+  });
+
+  // The average manager used to be summed over whichever gameweeks the chosen
+  // model had an eleven for, so switching models moved the yardstick as well
+  // as the figure being measured.
+  it("holds the average manager still when the model changes", () => {
+    open();
+    const card = document.getElementById("accuracy-season");
+    const average = () => figure("Scored by the average manager");
+
+    expect(average()).toBe("98pts");
+    fireEvent.change(within(card).getByRole("combobox"), { target: { value: "rival" } });
+    expect(average()).toBe("98pts");
+  });
+
+  it("gives the headline the same total as the model's own bar", () => {
+    open();
+    const totals = screen.getByLabelText("Each model's total over the same gameweeks");
+    expect(totals.textContent).toContain(
+      figure("Scored by this model's eleven").replace("pts", "")
+    );
   });
 
   it("totals every model over the weeks they all have, not their own best run", () => {
     // The rival has no eleven in week 1, so a total over all three weeks would
     // let the model win by turning up rather than by scoring.
     open();
-    expect(screen.getByText(/Over the 2 gameweeks all 2 have an eleven for/)).toBeInTheDocument();
+    expect(screen.getByText("Every model, same 2 gameweeks.")).toBeInTheDocument();
     const totals = screen.getByLabelText("Each model's total over the same gameweeks");
     expect(totals.textContent).toContain("100");
     expect(totals.textContent).toContain("64");
@@ -442,10 +463,48 @@ describe("season history model selector", () => {
     for (const select of screen.getAllByRole("combobox")) {
       expect(select).toHaveValue("rival");
     }
-    const figure = screen
+    const caption = screen
       .getAllByText("Scored by this model's eleven")
       .find((el) => el.className.includes("uppercase"));
-    // The rival's 44 + 20 over the two weeks it has an eleven for.
-    expect(figure.previousElementSibling.textContent).toBe("64pts");
+    // The rival's 44 + 20 over the two weeks every model has an eleven for.
+    expect(caption.previousElementSibling.textContent).toBe("64pts");
+  });
+});
+
+// A gameweek arrives before FPL has published its average, or with no eleven
+// logged for the default model, and the file carries a null either way.
+describe("season history with an incomplete gameweek", () => {
+  const withWeeks = (history) => {
+    state.history = history;
+    renderPage(<Accuracy />);
+    fireEvent.click(screen.getByRole("button", { name: /all season/ }));
+  };
+
+  const full = (gw) => ({
+    gameweek: gw,
+    models: { model: { spearman: 0.7, points: 50 }, rival: { spearman: 0.6, points: 40 } },
+    xi: { points: 50, average_manager: 45 },
+  });
+
+  it("skips a gameweek whose average FPL has not published", () => {
+    withWeeks([full(1), { ...full(2), xi: { points: 50, average_manager: null } }]);
+    // Week 2 is dropped rather than summed, so the average stays week 1's 45.
+    const average = screen
+      .getAllByText("Scored by the average manager")
+      .find((el) => el.className.includes("uppercase"));
+    expect(average.previousElementSibling.textContent).toBe("45pts");
+  });
+
+  it("skips a gameweek with no eleven block at all", () => {
+    withWeeks([full(1), { ...full(2), xi: null }]);
+    const average = screen
+      .getAllByText("Scored by the average manager")
+      .find((el) => el.className.includes("uppercase"));
+    expect(average.previousElementSibling.textContent).toBe("45pts");
+  });
+
+  it("shows nothing rather than NaN when no gameweek is usable", () => {
+    withWeeks([{ ...full(1), xi: null }]);
+    expect(screen.queryByText("Scored by the average manager")).toBeNull();
   });
 });
