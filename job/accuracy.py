@@ -145,12 +145,26 @@ def score(forecast: pd.DataFrame, actuals: dict, players: dict) -> dict:
 
 
 def summarise(result: dict) -> dict:
-    """The few numbers a season chart needs, without the per-player detail."""
+    """The few numbers a season chart needs, without the per-player detail.
+
+    Each model carries its own XI total, because the season chart lets a reader
+    switch models and a single shared total would not move. It is absent for
+    gameweeks scored before per-model XI logging, where only the default model
+    has an eleven on record.
+    """
+
+    def per_model(scored: dict) -> dict:
+        row = {k: scored[k] for k in ("spearman", "mae", "count")}
+        xi = scored.get("xi")
+        if xi:
+            row["points"] = xi["points"]
+        return row
+
     return {
         "gameweek": result["gameweek"],
         "deadline": result["deadline"],
         "final": result["final"],
-        "models": {m: {k: v[k] for k in ("spearman", "mae", "count")} for m, v in result["models"].items()},
+        "models": {m: per_model(v) for m, v in result["models"].items()},
         "xi": ({k: result["xi"][k] for k in ("points", "average_manager")} if result["xi"] else None),
     }
 
