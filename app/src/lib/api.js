@@ -93,7 +93,7 @@ let schemaWarned = false;
 // The in-flight or most recent /api/news promise. See getNews.
 let newsHit = null;
 
-/** Drop every memoised snapshot file. For tests, and for /api/refresh. */
+/** Drop every memoised snapshot file. For tests. */
 export function clearSnapshotCache() {
   snapshotCache.clear();
   schemaWarned = false;
@@ -284,17 +284,6 @@ export function getAccuracy() {
 // rows, so the whole season costs less than one gameweek's detail.
 export function getAccuracyHistory() {
   return request("", "/accuracy_history.json");
-}
-
-export function refresh(secret = "dev-secret") {
-  // Sync drops the API's cached squads. Leaving the memoised snapshot files in
-  // place would mean the button refreshes half the page and silently not the
-  // other half; the next navigation now rereads them.
-  clearSnapshotCache();
-  return apiFetch("/api/refresh", {
-    method: "POST",
-    headers: { "X-Refresh-Secret": secret },
-  });
 }
 
 export function health() {
