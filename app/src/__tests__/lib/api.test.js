@@ -12,7 +12,6 @@ import {
   prefetchNews,
   getMultiGW,
   getStatus,
-  refresh,
   health,
   clearSnapshotCache,
   ApiError,
@@ -248,32 +247,6 @@ describe("snapshot files", () => {
   });
 });
 
-describe("refresh (POST)", () => {
-  it("uses POST method", async () => {
-    await refresh();
-    const [, opts] = mockFetch.mock.calls[0];
-    expect(opts.method).toBe("POST");
-  });
-
-  it("sends X-Refresh-Secret header", async () => {
-    await refresh();
-    const [, opts] = mockFetch.mock.calls[0];
-    expect(opts.headers["X-Refresh-Secret"]).toBe("dev-secret");
-  });
-
-  it("sends Content-Type for POST", async () => {
-    await refresh();
-    const [, opts] = mockFetch.mock.calls[0];
-    expect(opts.headers["Content-Type"]).toBe("application/json");
-  });
-
-  it("accepts custom secret", async () => {
-    await refresh("my-prod-secret");
-    const [, opts] = mockFetch.mock.calls[0];
-    expect(opts.headers["X-Refresh-Secret"]).toBe("my-prod-secret");
-  });
-});
-
 describe("snapshot memoisation", () => {
   it("reads a file once however many callers ask for it", async () => {
     await getModels();
@@ -314,14 +287,6 @@ describe("snapshot memoisation", () => {
     await getModels();
     expect(mockFetch).not.toHaveBeenCalled();
     await getPredictions("m0");
-    expect(mockFetch).toHaveBeenCalledOnce();
-  });
-
-  it("is emptied by a sync, so the next read sees the new snapshot", async () => {
-    await getModels();
-    await refresh();
-    mockFetch.mockClear();
-    await getModels();
     expect(mockFetch).toHaveBeenCalledOnce();
   });
 });
