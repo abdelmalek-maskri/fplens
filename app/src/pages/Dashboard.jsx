@@ -11,6 +11,7 @@ import ErrorState from "../components/feedback/ErrorState";
 import EmptyState from "../components/feedback/EmptyState";
 import Loading from "../components/feedback/Loading";
 import Pagination from "../components/ui/Pagination";
+import SearchInput from "../components/ui/SearchInput";
 import { usePredictions, useFixtures, usePagination } from "../hooks";
 import { getPlayer } from "../lib/api";
 import { describe } from "../lib/shap";
@@ -287,29 +288,12 @@ export default function Dashboard() {
           ))}
         </div>
 
-        <div className="relative">
-          <svg
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-surface-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
-          <input
-            type="text"
-            aria-label="Search players"
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent border-b border-surface-300 pl-5 pr-2 py-2 text-sm text-surface-900 placeholder:text-surface-400 w-44 focus:border-surface-500 focus:outline-none transition-colors"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          label="Search players"
+          className="w-full sm:w-64"
+        />
       </div>
 
       <div className="overflow-x-auto">

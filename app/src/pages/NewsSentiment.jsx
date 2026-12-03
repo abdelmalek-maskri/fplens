@@ -7,6 +7,7 @@ import { useNews } from "../hooks";
 import Loading, { WAKING_API } from "../components/feedback/Loading";
 import ErrorState from "../components/feedback/ErrorState";
 import EmptyState from "../components/feedback/EmptyState";
+import SearchInput from "../components/ui/SearchInput";
 
 const PLAYER_TAG_LIMIT = 4;
 
@@ -171,13 +172,12 @@ export default function NewsSentiment() {
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        <input
-          type="text"
-          aria-label="Search players or headlines"
-          placeholder="Search players or headlines..."
+        <SearchInput
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="input-field w-56"
+          onChange={setSearchQuery}
+          label="Search players or headlines"
+          placeholder="Search players or headlines..."
+          className="w-full sm:w-64"
         />
 
         <select

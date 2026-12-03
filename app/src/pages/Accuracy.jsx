@@ -7,6 +7,8 @@ import { gameweekPhase } from "../lib/freshness";
 import XiPitch from "./accuracy/XiPitch";
 import { bestXi } from "./accuracy/bestXi";
 import Loading from "../components/feedback/Loading";
+import SearchInput from "../components/ui/SearchInput";
+import SeasonHistory from "./accuracy/SeasonHistory";
 import ErrorState from "../components/feedback/ErrorState";
 import EmptyState from "../components/feedback/EmptyState";
 import Pagination from "../components/ui/Pagination";
@@ -168,6 +170,7 @@ export default function Accuracy() {
   // table off the screen, and the table is what most visitors came for.
   const [showPitch, setShowPitch] = useState(false);
   const [showBest, setShowBest] = useState(false);
+  const [showSeason, setShowSeason] = useState(false);
   const tableHeadingRef = useRef(null);
 
   const modelIds = useMemo(() => Object.keys(data?.models ?? {}), [data]);
@@ -388,6 +391,30 @@ export default function Accuracy() {
         </div>
       )}
 
+      {data.history?.length > 0 && (
+        <div className="text-center">
+          <PitchToggle
+            open={showSeason}
+            onClick={() => setShowSeason((v) => !v)}
+            controls="accuracy-season"
+          >
+            How it has done all season
+          </PitchToggle>
+
+          {showSeason && (
+            <div id="accuracy-season" className="mt-4 text-left">
+              <SeasonHistory
+                weeks={data.history}
+                modelId={selected}
+                modelIds={modelIds}
+                names={data.names}
+                onModelChange={setModelId}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
       <div>
         <h2 ref={tableHeadingRef} tabIndex={-1} className="section-label">
           Every player, by model
@@ -419,33 +446,15 @@ export default function Accuracy() {
           ))}
         </div>
 
-        <div className="relative pb-1">
-          <svg
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-surface-400 pointer-events-none"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
-            />
-          </svg>
-          <input
-            type="text"
-            aria-label="Search players"
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            className="bg-transparent border-b border-surface-300 pl-5 pr-2 py-1.5 text-sm text-surface-900 placeholder:text-surface-400 w-44 focus:border-surface-500 focus:outline-none transition-colors"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={(v) => {
+            setSearchQuery(v);
+            setPage(1);
+          }}
+          label="Search players"
+          className="w-full sm:w-64"
+        />
       </div>
 
       <div className="overflow-x-auto">
