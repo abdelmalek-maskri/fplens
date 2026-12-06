@@ -110,85 +110,94 @@ export default function MyTeam() {
 
   if (!team) {
     return (
-      <div className="max-w-sm mx-auto mt-16 space-y-5">
-        <form onSubmit={handleLoadTeam} className="relative">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500 pointer-events-none"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-            />
-          </svg>
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={fplId}
-            onChange={(e) => setFplId(e.target.value.replace(/\D/g, ""))}
-            aria-label="FPL Team ID"
-            placeholder="Enter your FPL Team ID"
-            className="w-full bg-surface-200 border border-surface-300 rounded pl-9 pr-20 py-2.5 text-surface-900 font-data tabular-nums placeholder:text-surface-400 focus:border-brand-600 focus:outline-none transition-colors"
-          />
-          <button
-            type="submit"
-            disabled={!fplId || isLoading}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 py-1.5 rounded bg-brand-700 text-white text-sm font-medium transition-colors hover:bg-brand-600 disabled:opacity-40 disabled:pointer-events-none"
-          >
-            {isLoading ? "Loading…" : "Load"}
-          </button>
-        </form>
-        <p className="note -mt-3">Any manager's ID works, not only your own.</p>
-        {error && (
-          <p className="text-sm text-danger-400">
-            {error.message?.includes("Not found") || error.message?.includes("404")
-              ? "No team found for that FPL ID. Double-check and try again."
-              : error.message || "Failed to load team. Check your FPL ID."}
+      // Left-aligned under the page heading, like every other page. A narrow
+      // centred column sat apart from the heading and read as a dialog.
+      <div className="max-w-2xl space-y-8">
+        <form onSubmit={handleLoadTeam} className="card p-6">
+          <label htmlFor="fpl-id" className="text-lg font-semibold text-surface-900">
+            Load a team
+          </label>
+          <p className="note mt-1">
+            Enter any manager&apos;s FPL ID to see their squad with this gameweek&apos;s
+            predictions.
           </p>
-        )}
+          <div className="mt-4 flex gap-2">
+            <input
+              id="fpl-id"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={fplId}
+              onChange={(e) => setFplId(e.target.value.replace(/\D/g, ""))}
+              aria-label="FPL Team ID"
+              placeholder="e.g. 1234567"
+              className="input-field min-w-0 flex-1 py-2.5 text-base font-data tabular-nums"
+            />
+            {/* Full strength even when empty: a washed-out button read as
+                broken, not as waiting for an ID. Submitting nothing is a no-op. */}
+            <button type="submit" disabled={isLoading} className="btn-primary rounded-lg px-6">
+              {isLoading ? "Loading…" : "Load"}
+            </button>
+          </div>
+          {error && (
+            <p className="mt-3 text-sm text-danger-500">
+              {error.message?.includes("Not found") || error.message?.includes("404")
+                ? "No team found for that FPL ID. Double-check and try again."
+                : error.message || "Failed to load team. Check your FPL ID."}
+            </p>
+          )}
+          <div className="mt-5 border-t border-surface-300/60 pt-4">
+            <FplIdHelp />
+          </div>
+        </form>
 
         {recentIds.length > 0 && (
-          <div className="space-y-1.5">
-            <span className="text-[10px] uppercase tracking-wider text-surface-500 font-medium">
-              Recent
-            </span>
-            {recentIds.map((h) => (
-              <div key={h.id} className="flex items-center gap-2 group">
-                <button
-                  onClick={() => {
-                    setFplId(h.id);
-                    setSubmittedId(h.id);
-                  }}
-                  className="flex-1 text-left px-3 py-1.5 rounded border border-surface-300/50 text-sm hover:border-brand-600/30 hover:bg-brand-600/5 transition-colors"
-                >
-                  <span className="text-surface-800 font-data">{h.id}</span>
-                  {h.teamName && <span className="text-surface-700 ml-2">{h.teamName}</span>}
-                  {h.manager && <span className="text-surface-500 ml-2">| {h.manager}</span>}
-                </button>
-                <button
-                  onClick={() => removeFromHistory(h.id)}
-                  className="text-surface-300 hover:text-danger-400 transition-colors opacity-0 group-hover:opacity-100 p-1"
-                >
-                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-            ))}
-          </div>
+          <section>
+            <h2 className="field-label">Recent teams</h2>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {recentIds.map((h) => (
+                <li key={h.id} className="relative">
+                  <button
+                    onClick={() => {
+                      setFplId(h.id);
+                      setSubmittedId(h.id);
+                    }}
+                    className="w-full rounded-lg border border-surface-300 bg-white py-3 pl-4 pr-10 text-left shadow-sm transition hover:border-brand-600 hover:shadow"
+                  >
+                    <span className="block truncate font-semibold text-surface-900">
+                      {h.teamName || `Team ${h.id}`}
+                    </span>
+                    <span className="mt-0.5 block truncate text-sm text-surface-500">
+                      {h.manager && <>{h.manager} · </>}
+                      <span className="font-data tabular-nums">{h.id}</span>
+                    </span>
+                  </button>
+                  {/* Always shown rather than on hover, which a touch screen
+                      never has. */}
+                  <button
+                    onClick={() => removeFromHistory(h.id)}
+                    aria-label={`Remove ${h.teamName || h.id} from recent teams`}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-surface-400 transition-colors hover:bg-surface-200 hover:text-danger-500"
+                  >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-
-        <FplIdHelp />
       </div>
     );
   }
