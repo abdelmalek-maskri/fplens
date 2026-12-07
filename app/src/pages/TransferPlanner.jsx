@@ -21,6 +21,16 @@ export default function TransferPlanner() {
   const [transfers, setTransfers] = useState([]);
   const [freeTransfers, setFreeTransfers] = useState(1);
 
+  // Moves belong to the squad they were made on. Without this, switching team
+  // with the page still mounted replays them on a squad that may own the same
+  // players. Reset during render, not in an effect, so the new squad never
+  // paints with the old moves applied.
+  const [movesFor, setMovesFor] = useState(fplId);
+  if (movesFor !== fplId) {
+    setMovesFor(fplId);
+    setTransfers([]);
+  }
+
   const phase = gameweekPhase(gwData?.predicted_gw, gwData?.deadline);
   const myTeam = useMemo(() => transferData?.myTeam || [], [transferData]);
   const targets = useMemo(() => transferData?.targets || [], [transferData]);
