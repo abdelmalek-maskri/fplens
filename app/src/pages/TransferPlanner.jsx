@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { POSITION_COLORS } from "../lib/constants";
 import TeamBadge from "../components/badges/TeamBadge";
 import PlayerLink from "../components/ui/PlayerLink";
@@ -11,7 +11,11 @@ import ErrorState from "../components/feedback/ErrorState";
 
 export default function TransferPlanner() {
   const navigate = useNavigate();
-  const { data: transferData, isLoading, error } = useTransfers();
+  // Same rule as My Team: only an ID in the address loads a squad, so opening
+  // this page from the sidebar never fetches a team nobody picked.
+  const [searchParams] = useSearchParams();
+  const fplId = searchParams.get("fpl_id");
+  const { data: transferData, isLoading, error } = useTransfers(fplId);
   const { data: gwData } = useGameweek();
   const [horizon, setHorizon] = useState(3);
   const [transfers, setTransfers] = useState([]);
@@ -78,14 +82,12 @@ export default function TransferPlanner() {
     setTransfers((prev) => [...prev, { out: s.out.element, in: s.in.element }]);
   };
 
-  // A saved FPL ID adds a squad API request to the static data request.
+  // An FPL ID adds a squad API request to the static data request.
   if (isLoading)
     return (
       <Loading
         slowMessage={
-          localStorage.getItem("fpl_id")
-            ? WAKING_API
-            : "Loading transfer data is taking longer than expected. Please wait."
+          fplId ? WAKING_API : "Loading transfer data is taking longer than expected. Please wait."
         }
       />
     );
@@ -165,7 +167,8 @@ export default function TransferPlanner() {
           <h2 className="text-lg font-bold text-surface-900">Load your squad first</h2>
           <p className="text-sm text-surface-600 mt-2">
             This page suggests transfers by comparing the players you own against every other
-            player, over the next one to three gameweeks. It needs to know who you own.
+            player, over the next one to three gameweeks. Load a team on My Team, then press Plan
+            Transfers.
           </p>
           <Link
             to="/my-team"

@@ -62,13 +62,8 @@ export default function MyTeam() {
   const setSubmittedId = (id) => {
     setSearchParams((prev) => {
       const p = new URLSearchParams(prev);
-      if (id) {
-        p.set("fpl_id", id);
-        localStorage.setItem("fpl_id", id);
-      } else {
-        p.delete("fpl_id");
-        localStorage.removeItem("fpl_id");
-      }
+      if (id) p.set("fpl_id", id);
+      else p.delete("fpl_id");
       return p;
     });
   };
@@ -241,7 +236,10 @@ export default function MyTeam() {
           <button onClick={() => navigate("/optimal-xi")} className="btn-secondary text-sm">
             Best Squad
           </button>
-          <button onClick={() => navigate("/transfers")} className="btn-secondary text-sm">
+          <button
+            onClick={() => navigate(`/transfers?fpl_id=${submittedId}`)}
+            className="btn-secondary text-sm"
+          >
             Plan Transfers
           </button>
         </div>
@@ -555,7 +553,10 @@ export default function MyTeam() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <span className="section-label">Suggested Transfers</span>
-          <button onClick={() => navigate("/transfers")} className="link-action text-xs">
+          <button
+            onClick={() => navigate(`/transfers?fpl_id=${submittedId}`)}
+            className="link-action text-xs"
+          >
             View all →
           </button>
         </div>

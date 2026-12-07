@@ -7,7 +7,14 @@ const toPos = (v) => {
   return POS_MAP[v] || null;
 };
 
-export function useTransfers(horizon = 3) {
+/**
+ * The page's data, plus the squad for fplId when one is given.
+ *
+ * The ID is a parameter rather than read from localStorage, because a
+ * remembered ID meant a visitor who had loaded nothing waited a minute for the
+ * API to wake, then got suggestions for a team they had not asked about.
+ */
+export function useTransfers(fplId, horizon = 3) {
   // horizon only narrows the already-fetched snapshot; it is not a request param.
   const [multiGW, setMultiGW] = useState(null);
   const [myTeamRaw, setMyTeamRaw] = useState(null);
@@ -19,7 +26,7 @@ export function useTransfers(horizon = 3) {
     setIsLoading(true);
     setError(null);
 
-    const fplId = localStorage.getItem("fpl_id");
+    setMyTeamRaw(null);
     const promises = [getMultiGW()];
     if (fplId) promises.push(getTeam(fplId));
 
@@ -41,7 +48,7 @@ export function useTransfers(horizon = 3) {
     return () => {
       cancelled = true;
     };
-  }, [horizon]);
+  }, [fplId, horizon]);
 
   const data = useMemo(() => {
     if (!multiGW) return null;
