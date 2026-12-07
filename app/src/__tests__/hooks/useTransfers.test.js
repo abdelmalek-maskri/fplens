@@ -42,6 +42,7 @@ import { useTransfers } from "../../hooks/useTransfers";
 describe("useTransfers", () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.clearAllMocks();
     getMultiGW.mockResolvedValue(MULTI_GW);
     getTeam.mockResolvedValue(TEAM);
   });
@@ -49,29 +50,38 @@ describe("useTransfers", () => {
   it("passes the manager's real bank balance through", async () => {
     // The planner used to hardcode 2.3 because the hook dropped this field,
     // so every user saw a budget built on a number that was not theirs.
-    localStorage.setItem("fpl_id", "123");
-    const { result } = renderHook(() => useTransfers());
+    const { result } = renderHook(() => useTransfers("123"));
 
     await waitFor(() => expect(result.current.data).not.toBeNull());
     expect(result.current.data.bank).toBe(4.7);
   });
 
   it("reports a zero bank as zero, not as missing", async () => {
-    localStorage.setItem("fpl_id", "123");
     getTeam.mockResolvedValue({ ...TEAM, bank: 0 });
-    const { result } = renderHook(() => useTransfers());
+    const { result } = renderHook(() => useTransfers("123"));
 
     await waitFor(() => expect(result.current.data).not.toBeNull());
     expect(result.current.data.bank).toBe(0);
   });
 
   it("gives a null bank when no squad is loaded", async () => {
-    // No fpl_id, so no team is fetched. The page needs to tell this apart from
+    // No ID, so no team is fetched. The page needs to tell this apart from
     // a real squad holding nothing, and hide the budget rather than show zero.
     const { result } = renderHook(() => useTransfers());
 
     await waitFor(() => expect(result.current.data).not.toBeNull());
     expect(result.current.data.bank).toBeNull();
+    expect(result.current.data.myTeam).toEqual([]);
+  });
+
+  it("ignores an ID remembered from an earlier visit", async () => {
+    // A remembered ID used to load here on its own: a minute's wait for the
+    // API to wake, then suggestions for a team the visitor had not chosen.
+    localStorage.setItem("fpl_id", "123");
+    const { result } = renderHook(() => useTransfers(null));
+
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+    expect(getTeam).not.toHaveBeenCalled();
     expect(result.current.data.myTeam).toEqual([]);
   });
 

@@ -32,9 +32,8 @@ describe("TransferPlanner loading", () => {
     [null, "Loading transfer data is taking longer than expected. Please wait."],
     ["123", WAKING_API],
   ])("shows the appropriate slow message for FPL ID %s", (id, message) => {
-    if (id) localStorage.setItem("fpl_id", id);
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[id ? `/transfers?fpl_id=${id}` : "/transfers"]}>
         <TransferPlanner />
       </MemoryRouter>
     );
