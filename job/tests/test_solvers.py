@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from job.solvers import solve_best_squad, suggest_transfers
+from job.solvers import _solve_best_xi, solve_best_squad, suggest_transfers
 
 
 def _make_pool(n=100):
@@ -21,6 +21,29 @@ def _make_pool(n=100):
             "form": [3.0] * n,
         }
     )
+
+
+class TestSolveBestXi:
+    def test_picks_5_2_3_when_it_scores_most(self):
+        # Strong defenders and forwards, weak midfielders: the best legal XI
+        # plays five at the back, three up front and only the two midfielders
+        # FPL requires. 5-2-3 was missing from FORMATIONS, so this used to
+        # settle for 5-3-2 or 4-3-3 and drop a forward.
+        rows = [("GK", 5.0)] * 2 + [("DEF", 8.0)] * 5 + [("MID", 1.0)] * 5 + [("FWD", 8.0)] * 3
+        squad = pd.DataFrame(
+            {
+                "element": range(1, len(rows) + 1),
+                "web_name": [f"P{i}" for i in range(len(rows))],
+                "team_name": [f"T{i}" for i in range(len(rows))],
+                "position": [pos for pos, _ in rows],
+                "predicted_points": [pts for _, pts in rows],
+                "value": [5.0] * len(rows),
+                "status": ["a"] * len(rows),
+                "chance_of_playing": [100.0] * len(rows),
+            }
+        )
+        result = _solve_best_xi(squad)
+        assert result["formation"] == "5-2-3"
 
 
 class TestSolveBestSquad:

@@ -20,6 +20,7 @@ FORMATIONS = [
     (4, 3, 3),
     (4, 4, 2),
     (4, 5, 1),
+    (5, 2, 3),
     (5, 3, 2),
     (5, 4, 1),
 ]
@@ -55,7 +56,7 @@ def _existing_cols(df: pd.DataFrame) -> list[str]:
 
 def _solve_best_xi(df: pd.DataFrame) -> dict:
     """Pick optimal starting 11 from all available players.
-    Greedy: try all 7 valid FPL formations, pick highest total predicted_points.
+    Greedy: try all 8 valid FPL formations, pick highest total predicted_points.
     Always 1 GK. Captain = highest predicted, vice = second highest.
     """
     available = _available_players(df)
