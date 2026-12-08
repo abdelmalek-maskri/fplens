@@ -1,10 +1,9 @@
 // Every formation FPL permits, as (defenders, midfielders, forwards). One
 // goalkeeper is mandatory, so it is not part of the tuple.
 //
-// Eight, not the seven in job/solvers.py: that list is missing 5-2-3, which is
-// a known gap there. Written out in full rather than imported, because the
-// solver works on predicted points for a squad under a budget and this works
-// on points already scored with no budget at all.
+// The same eight as job/solvers.py. Written out in full rather than imported,
+// because the solver works on predicted points for a squad under a budget and
+// this works on points already scored with no budget at all.
 const FORMATIONS = [
   [3, 4, 3],
   [3, 5, 2],
