@@ -37,6 +37,25 @@ def fetch_actuals(gw: int) -> dict:
     return {p["id"]: p["stats"] for p in response.json()["elements"]}
 
 
+def fetch_played(gw: int) -> dict | None:
+    """First and last kickoff of a gameweek, for "played on" under the heading.
+
+    None when FPL cannot be reached: the dates are a label, and a failure here
+    should not stop the scoring it sits beside. The page falls back to the
+    deadline.
+    """
+    try:
+        response = requests.get(f"{FPL_BASE_URL}/fixtures/", params={"event": gw}, timeout=30)
+        response.raise_for_status()
+        kickoffs = sorted(f["kickoff_time"] for f in response.json() if f.get("kickoff_time"))
+    except (requests.RequestException, ValueError, TypeError, KeyError) as err:
+        print(f"Could not fetch GW{gw} kickoff times, leaving them out: {err}")
+        return None
+    if not kickoffs:
+        return None
+    return {"from": kickoffs[0], "to": kickoffs[-1]}
+
+
 def _before_deadline(log: pd.DataFrame, season: str, gw: int, deadline: str) -> pd.DataFrame:
     """Rows for this season's gameweek that were logged before its deadline.
 
@@ -244,6 +263,7 @@ def build(
         "season": season,
         "gameweek": event["id"],
         "deadline": event["deadline_time"],
+        "played": fetch_played(event["id"]),
         # data_checked is FPL's sign-off; before it, bonus points can still move
         "final": bool(event["data_checked"]),
         "models": models,

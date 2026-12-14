@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { POSITION_COLORS } from "../lib/constants";
 import { useAccuracy, useGameweek, usePagination, usePlayerPool } from "../hooks";
 import { seasonContext } from "./accuracy/seasonContext";
+import { playedOn } from "./accuracy/playedOn";
 import { gameweekPhase } from "../lib/freshness";
 import XiPitch from "./accuracy/XiPitch";
 import { bestXi } from "./accuracy/bestXi";
@@ -219,6 +220,7 @@ export default function Accuracy() {
   const margin = xi && xi.average_manager != null ? xi.points - xi.average_manager : null;
   const phase = gameweekPhase(gwData?.predicted_gw, gwData?.deadline);
   const context = seasonContext(data.gameweek, data.final, phase.gw, phase.locked);
+  const played = playedOn(data.played, data.deadline);
 
   return (
     <div className="space-y-6 stagger">
@@ -231,8 +233,30 @@ export default function Accuracy() {
             with no logged eleven; inside it, the control would vanish and
             leave no way back. */}
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
-          <div className="flex items-baseline gap-3 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap">
             <h2 className="text-xl font-bold text-surface-900">Gameweek {data.gameweek} results</h2>
+            {/* "Gameweek 14" means nothing to someone who does not track the
+                numbering; the dates say which weekend these results are from.
+                Beside the heading because they qualify it, not the page. */}
+            {played && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-surface-300 bg-white px-3 py-1 text-sm text-surface-600 shadow-sm">
+                <svg
+                  className="h-3.5 w-3.5 text-surface-500"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+                {played.verb} <span className="font-semibold text-surface-800">{played.dates}</span>
+              </span>
+            )}
             {!data.final && <span className="badge badge-warning">provisional</span>}
           </div>
           <label className="flex items-center gap-2">
@@ -258,29 +282,26 @@ export default function Accuracy() {
             Bonus points can still change until FPL signs off the gameweek.
           </p>
         )}
+        {/* Where the season is now, set apart from the heading's own facts:
+            it is about other gameweeks, not the one these results cover. */}
         {(context.note || context.next != null || context.inPlay != null) && (
-          <p className="text-sm text-surface-600 mt-2">
-            {context.note}
-            {context.note && (context.next != null || context.inPlay != null) && " "}
-            {context.next != null && (
-              <>
-                Gameweek {context.next} is next.{" "}
-                <Link to="/" className="link">
-                  See its predictions
-                </Link>
-                .
-              </>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface-200/70 px-4 py-2.5 text-sm text-surface-600">
+            {context.note && <span>{context.note}</span>}
+            {(context.next != null || context.inPlay != null) && (
+              <span>
+                Gameweek{" "}
+                <span className="font-semibold text-surface-800">
+                  {context.next ?? context.inPlay}
+                </span>{" "}
+                {context.next != null ? "is next" : "is being played now"}
+              </span>
             )}
-            {context.inPlay != null && (
-              <>
-                Gameweek {context.inPlay} is being played now.{" "}
-                <Link to="/" className="link">
-                  See its predictions
-                </Link>
-                .
-              </>
+            {(context.next != null || context.inPlay != null) && (
+              <Link to="/" className="link-action ml-auto font-semibold">
+                See its predictions →
+              </Link>
             )}
-          </p>
+          </div>
         )}
       </div>
 

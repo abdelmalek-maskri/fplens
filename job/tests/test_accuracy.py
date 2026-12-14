@@ -164,15 +164,19 @@ def test_build_skips_finished_weeks_without_forecasts(tmp_path):
     }
     live = {1: {"total_points": 8, "minutes": 90}}
 
+    played = {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"}
     with (
         patch("job.accuracy.get_bootstrap_data", return_value=bootstrap),
         patch("job.accuracy.fetch_actuals", return_value=live) as fetch,
+        patch("job.accuracy.fetch_played", return_value=played) as fetch_played,
     ):
         accuracy.build(log_path, tmp_path / "no_xi.csv", out_path, tmp_path / "history.json")
 
     fetch.assert_called_once_with(5)
+    fetch_played.assert_called_once_with(5)
     written = json.loads(out_path.read_text())
     assert written["gameweek"] == 5
+    assert written["played"] == played
     assert written["final"] is False
     assert written["models"]["config_d"]["count"] == 1
     assert written["xi"] is None  # no XI log yet is a valid state
@@ -181,6 +185,34 @@ def test_build_skips_finished_weeks_without_forecasts(tmp_path):
     # parameter it kept its module default, so running the suite overwrote the
     # season's real record with this fixture.
     assert (tmp_path / "history.json").exists()
+
+
+class _Response:
+    def __init__(self, body):
+        self.body = body
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.body
+
+
+def test_played_spans_first_to_last_kickoff():
+    fixtures = [
+        {"kickoff_time": "2026-09-21T19:00:00Z"},
+        {"kickoff_time": "2026-09-19T11:30:00Z"},
+        {"kickoff_time": None},  # postponed, no date yet
+        {"kickoff_time": "2026-09-20T14:00:00Z"},
+    ]
+    with patch("job.accuracy.requests.get", return_value=_Response(fixtures)):
+        assert accuracy.fetch_played(5) == {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"}
+
+
+def test_played_is_none_when_fpl_is_unreachable():
+    # A label is not worth failing the scoring for.
+    with patch("job.accuracy.requests.get", side_effect=accuracy.requests.ConnectionError("down")):
+        assert accuracy.fetch_played(5) is None
 
 
 def test_build_writes_nothing_when_no_week_is_scorable(tmp_path):
