@@ -165,18 +165,20 @@ def test_build_skips_finished_weeks_without_forecasts(tmp_path):
     live = {1: {"total_points": 8, "minutes": 90}}
 
     played = {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"}
+    calendar = {"5": played, "6": {"from": "2026-10-10T11:30:00Z", "to": "2026-10-12T19:00:00Z"}}
     with (
         patch("job.accuracy.get_bootstrap_data", return_value=bootstrap),
         patch("job.accuracy.fetch_actuals", return_value=live) as fetch,
-        patch("job.accuracy.fetch_played", return_value=played) as fetch_played,
+        patch("job.accuracy.fetch_calendar", return_value=calendar),
     ):
         accuracy.build(log_path, tmp_path / "no_xi.csv", out_path, tmp_path / "history.json")
 
     fetch.assert_called_once_with(5)
-    fetch_played.assert_called_once_with(5)
     written = json.loads(out_path.read_text())
     assert written["gameweek"] == 5
     assert written["played"] == played
+    # Later gameweeks too, so the page can date the ones not scored yet.
+    assert written["calendar"] == calendar
     assert written["final"] is False
     assert written["models"]["config_d"]["count"] == 1
     assert written["xi"] is None  # no XI log yet is a valid state
@@ -198,21 +200,25 @@ class _Response:
         return self.body
 
 
-def test_played_spans_first_to_last_kickoff():
+def test_calendar_spans_first_to_last_kickoff_per_gameweek():
     fixtures = [
-        {"kickoff_time": "2026-09-21T19:00:00Z"},
-        {"kickoff_time": "2026-09-19T11:30:00Z"},
-        {"kickoff_time": None},  # postponed, no date yet
-        {"kickoff_time": "2026-09-20T14:00:00Z"},
+        {"event": 5, "kickoff_time": "2026-09-21T19:00:00Z"},
+        {"event": 5, "kickoff_time": "2026-09-19T11:30:00Z"},
+        {"event": 6, "kickoff_time": "2026-09-27T14:00:00Z"},
+        {"event": None, "kickoff_time": None},  # postponed, not rearranged yet
+        {"event": 5, "kickoff_time": "2026-09-20T14:00:00Z"},
     ]
     with patch("job.accuracy.requests.get", return_value=_Response(fixtures)):
-        assert accuracy.fetch_played(5) == {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"}
+        assert accuracy.fetch_calendar() == {
+            "5": {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"},
+            "6": {"from": "2026-09-27T14:00:00Z", "to": "2026-09-27T14:00:00Z"},
+        }
 
 
-def test_played_is_none_when_fpl_is_unreachable():
-    # A label is not worth failing the scoring for.
+def test_calendar_is_empty_when_fpl_is_unreachable():
+    # Labels are not worth failing the scoring for.
     with patch("job.accuracy.requests.get", side_effect=accuracy.requests.ConnectionError("down")):
-        assert accuracy.fetch_played(5) is None
+        assert accuracy.fetch_calendar() == {}
 
 
 def test_build_writes_nothing_when_no_week_is_scorable(tmp_path):

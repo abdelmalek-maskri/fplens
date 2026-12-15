@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import SeasonStrip from "../../pages/accuracy/SeasonStrip";
+
+// The state on 2026-12-15: GW14 scored, GW15 played over the weekend and not
+// scored yet, GW16 next. Kickoffs at midday so dates hold in any time zone.
+const CALENDAR = {
+  15: { from: "2026-12-12T12:00:00Z", to: "2026-12-14T12:00:00Z" },
+  16: { from: "2026-12-19T12:30:00Z", to: "2026-12-21T12:00:00Z" },
+};
+const NOW = Date.parse("2026-12-15T09:00:00Z");
+
+const strip = (context, calendar = CALENDAR) =>
+  render(
+    <MemoryRouter>
+      <SeasonStrip
+        context={context}
+        calendar={calendar}
+        deadline="2026-12-19T11:00:00Z"
+        now={NOW}
+      />
+    </MemoryRouter>
+  ).container.textContent;
+
+describe("SeasonStrip", () => {
+  it("dates the gameweek played but not checked", () => {
+    const text = strip({ note: "x", next: 16, inPlay: null, unchecked: [15, 15] });
+    expect(text).toContain("Gameweek 15 played Sat 12 to Mon 14 Dec · results not checked yet");
+  });
+
+  it("gives the next gameweek its deadline, with a way to its predictions", () => {
+    const text = strip({ note: null, next: 16, inPlay: null, unchecked: null });
+    expect(text).toMatch(/Gameweek 16 is next · deadline Sat 19 Dec, \d\d:\d\d/);
+    expect(screen.getByRole("link", { name: "See its predictions →" })).toBeInTheDocument();
+  });
+
+  it("says when a gameweek in play ends", () => {
+    const text = strip({ note: null, next: null, inPlay: 16, unchecked: null });
+    expect(text).toContain("Gameweek 16 is being played · ends Mon 21 Dec");
+  });
+
+  it("leaves dates out when the file has no calendar yet", () => {
+    // accuracy.json written before the job recorded kickoffs.
+    const text = strip({ note: "x", next: 16, inPlay: null, unchecked: [15, 15] }, null);
+    expect(text).toContain("Gameweek 15 · results not checked yet");
+  });
+
+  it("renders nothing when there is nothing to say", () => {
+    expect(strip({ note: null, next: null, inPlay: null, unchecked: null })).toBe("");
+  });
+});

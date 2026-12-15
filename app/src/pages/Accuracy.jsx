@@ -4,6 +4,7 @@ import { POSITION_COLORS } from "../lib/constants";
 import { useAccuracy, useGameweek, usePagination, usePlayerPool } from "../hooks";
 import { seasonContext } from "./accuracy/seasonContext";
 import { playedOn } from "./accuracy/playedOn";
+import SeasonStrip from "./accuracy/SeasonStrip";
 import { gameweekPhase } from "../lib/freshness";
 import XiPitch from "./accuracy/XiPitch";
 import { bestXi } from "./accuracy/bestXi";
@@ -284,25 +285,7 @@ export default function Accuracy() {
         )}
         {/* Where the season is now, set apart from the heading's own facts:
             it is about other gameweeks, not the one these results cover. */}
-        {(context.note || context.next != null || context.inPlay != null) && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface-200/70 px-4 py-2.5 text-sm text-surface-600">
-            {context.note && <span>{context.note}</span>}
-            {(context.next != null || context.inPlay != null) && (
-              <span>
-                Gameweek{" "}
-                <span className="font-semibold text-surface-800">
-                  {context.next ?? context.inPlay}
-                </span>{" "}
-                {context.next != null ? "is next" : "is being played now"}
-              </span>
-            )}
-            {(context.next != null || context.inPlay != null) && (
-              <Link to="/" className="link-action ml-auto font-semibold">
-                See its predictions →
-              </Link>
-            )}
-          </div>
-        )}
+        <SeasonStrip context={context} calendar={data.calendar} deadline={gwData?.deadline} />
       </div>
 
       {!xi && (

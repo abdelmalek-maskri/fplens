@@ -37,23 +37,30 @@ def fetch_actuals(gw: int) -> dict:
     return {p["id"]: p["stats"] for p in response.json()["elements"]}
 
 
-def fetch_played(gw: int) -> dict | None:
-    """First and last kickoff of a gameweek, for "played on" under the heading.
+def fetch_calendar() -> dict[str, dict]:
+    """First and last kickoff of every gameweek, keyed by gameweek number.
 
-    None when FPL cannot be reached: the dates are a label, and a failure here
+    One request covers the season, so the page can date the scored gameweek
+    and also the ones played since but not yet scored. Keys are strings
+    because that is what they become in JSON anyway.
+
+    Empty when FPL cannot be reached: the dates are labels, and a failure here
     should not stop the scoring it sits beside. The page falls back to the
-    deadline.
+    deadline, or leaves the dates out.
     """
     try:
-        response = requests.get(f"{FPL_BASE_URL}/fixtures/", params={"event": gw}, timeout=30)
+        response = requests.get(f"{FPL_BASE_URL}/fixtures/", timeout=30)
         response.raise_for_status()
-        kickoffs = sorted(f["kickoff_time"] for f in response.json() if f.get("kickoff_time"))
-    except (requests.RequestException, ValueError, TypeError, KeyError) as err:
-        print(f"Could not fetch GW{gw} kickoff times, leaving them out: {err}")
-        return None
-    if not kickoffs:
-        return None
-    return {"from": kickoffs[0], "to": kickoffs[-1]}
+        fixtures = response.json()
+        spans: dict[str, list[str]] = {}
+        # A postponed fixture has no event and no kickoff until it is rearranged.
+        for f in fixtures:
+            if f.get("event") and f.get("kickoff_time"):
+                spans.setdefault(str(f["event"]), []).append(f["kickoff_time"])
+    except (requests.RequestException, ValueError, TypeError, AttributeError) as err:
+        print(f"Could not fetch kickoff times, leaving them out: {err}")
+        return {}
+    return {gw: {"from": min(k), "to": max(k)} for gw, k in sorted(spans.items(), key=lambda kv: int(kv[0]))}
 
 
 def _before_deadline(log: pd.DataFrame, season: str, gw: int, deadline: str) -> pd.DataFrame:
@@ -244,6 +251,7 @@ def build(
         return None
 
     actuals = fetch_actuals(event["id"])
+    calendar = fetch_calendar()
     xis = (
         pre_deadline_xi(xi_log, season, event["id"], event["deadline_time"], DEFAULT_MODEL_ID)
         if xi_log is not None
@@ -263,7 +271,8 @@ def build(
         "season": season,
         "gameweek": event["id"],
         "deadline": event["deadline_time"],
-        "played": fetch_played(event["id"]),
+        "played": calendar.get(str(event["id"])),
+        "calendar": calendar,
         # data_checked is FPL's sign-off; before it, bonus points can still move
         "final": bool(event["data_checked"]),
         "models": models,
