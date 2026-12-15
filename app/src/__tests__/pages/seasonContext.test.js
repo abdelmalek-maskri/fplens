@@ -5,7 +5,12 @@ describe("seasonContext", () => {
   it("says only what is next when scoring is up to date", () => {
     // The heading already names the scored gameweek, so repeating it here
     // would be noise.
-    expect(seasonContext(7, true, 8)).toEqual({ note: null, next: 8, inPlay: null });
+    expect(seasonContext(7, true, 8)).toEqual({
+      note: null,
+      next: 8,
+      inPlay: null,
+      unchecked: null,
+    });
   });
 
   it("calls out a gameweek that was played but not checked", () => {
@@ -13,13 +18,14 @@ describe("seasonContext", () => {
       note: "Gameweek 7 has been played but not checked yet.",
       next: 8,
       inPlay: null,
+      unchecked: [7, 7],
     });
   });
 
   it("ranges several unchecked gameweeks", () => {
-    expect(seasonContext(5, true, 9).note).toBe(
-      "Gameweeks 6-8 have been played but not checked yet."
-    );
+    const { note, unchecked } = seasonContext(5, true, 9);
+    expect(note).toBe("Gameweeks 6-8 have been played but not checked yet.");
+    expect(unchecked).toEqual([6, 8]);
   });
 
   it("warns about unconfirmed bonus instead of pointing ahead", () => {
@@ -31,11 +37,21 @@ describe("seasonContext", () => {
   it("points nowhere when the upcoming gameweek is unknown", () => {
     // useGameweek reads the manifest separately, so it can still be loading
     // or have failed when accuracy has arrived.
-    expect(seasonContext(7, true, undefined)).toEqual({ note: null, next: null, inPlay: null });
+    expect(seasonContext(7, true, undefined)).toEqual({
+      note: null,
+      next: null,
+      inPlay: null,
+      unchecked: null,
+    });
   });
 
   it("points nowhere after the final gameweek of the season", () => {
-    expect(seasonContext(38, true, 38)).toEqual({ note: null, next: null, inPlay: null });
+    expect(seasonContext(38, true, 38)).toEqual({
+      note: null,
+      next: null,
+      inPlay: null,
+      unchecked: null,
+    });
   });
 
   describe("once the deadline has gone", () => {
@@ -46,6 +62,7 @@ describe("seasonContext", () => {
         note: null,
         next: null,
         inPlay: 10,
+        unchecked: null,
       });
     });
 
@@ -54,6 +71,7 @@ describe("seasonContext", () => {
         note: "Gameweek 7 has been played but not checked yet.",
         next: null,
         inPlay: 8,
+        unchecked: [7, 7],
       });
     });
   });

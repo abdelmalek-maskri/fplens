@@ -12,6 +12,9 @@
  * `locked` says the upcoming gameweek's deadline has gone, so it is being
  * played rather than waiting. Without it the page called GW10 "next" while
  * GW10 was in progress.
+ *
+ * `unchecked` is the first and last of those played-but-unscored gameweeks,
+ * so the page can put dates on them.
  */
 export function seasonContext(scored, final, upcoming, locked = false) {
   if (!final) {
@@ -19,6 +22,7 @@ export function seasonContext(scored, final, upcoming, locked = false) {
       note: "Bonus points are not confirmed yet, so these numbers can still change.",
       next: null,
       inPlay: null,
+      unchecked: null,
     };
   }
 
@@ -34,5 +38,10 @@ export function seasonContext(scored, final, upcoming, locked = false) {
     note = `Gameweeks ${scored + 1}-${ahead - 1} have been played but not checked yet.`;
   }
 
-  return { note, next, inPlay };
+  return {
+    note,
+    next,
+    inPlay,
+    unchecked: unchecked > 0 ? [scored + 1, ahead - 1] : null,
+  };
 }
