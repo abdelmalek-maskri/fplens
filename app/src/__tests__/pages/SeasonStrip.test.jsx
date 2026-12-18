@@ -46,6 +46,30 @@ describe("SeasonStrip", () => {
     expect(text).toContain("Gameweek 15 · results not checked yet");
   });
 
+  it("centres one half when the other has nothing to say", () => {
+    // Scoring caught up: only the next gameweek is left, and on the right edge
+    // it looked as if the left half had failed to load.
+    render(
+      <MemoryRouter>
+        <SeasonStrip
+          context={{ note: null, next: 16, inPlay: null, unchecked: null }}
+          calendar={CALENDAR}
+          deadline="2026-12-19T11:00:00Z"
+          now={NOW}
+        />
+      </MemoryRouter>
+    );
+    const link = screen.getByRole("link", { name: "See its predictions →" });
+    expect(link.parentElement).toHaveClass("justify-center");
+    expect(link.parentElement).not.toHaveClass("sm:ml-auto");
+  });
+
+  it("keeps the two halves apart when both have something to say", () => {
+    strip({ note: "x", next: 16, inPlay: null, unchecked: [15, 15] });
+    const link = screen.getByRole("link", { name: "See its predictions →" });
+    expect(link.parentElement).toHaveClass("sm:ml-auto", "sm:border-l");
+  });
+
   it("renders nothing when there is nothing to say", () => {
     expect(strip({ note: null, next: null, inPlay: null, unchecked: null })).toBe("");
   });

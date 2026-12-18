@@ -80,15 +80,25 @@ export default function SeasonStrip({ context, calendar, deadline, now = Date.no
     );
   }
 
+  // One half alone is centred. Pushed to the right edge, it left the strip
+  // looking as if its other half had failed to load.
+  const both = Boolean(left && right);
+
   return (
-    <div className="mt-4 flex flex-col gap-2 rounded-lg bg-surface-200/70 px-4 py-3 text-sm text-surface-600 sm:flex-row sm:items-center sm:gap-5">
+    <div
+      className={`mt-4 flex flex-col gap-2 rounded-lg bg-surface-200/70 px-4 py-3 text-sm text-surface-600 sm:flex-row sm:items-center sm:gap-5 ${
+        both ? "" : "items-center text-center sm:justify-center"
+      }`}
+    >
       {left && <div className="min-w-0">{left}</div>}
       {right && (
         // A rule, not just a gap: the two halves are about different
         // gameweeks, and run together they read as one sentence.
         <div
-          className={`flex flex-wrap items-center gap-x-4 gap-y-1 sm:ml-auto ${
-            left ? "border-t border-surface-300 pt-2 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0" : ""
+          className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${
+            both
+              ? "border-t border-surface-300 pt-2 sm:ml-auto sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0"
+              : "justify-center"
           }`}
         >
           {right}
