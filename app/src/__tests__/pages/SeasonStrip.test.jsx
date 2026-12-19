@@ -26,24 +26,39 @@ const strip = (context, calendar = CALENDAR) =>
 describe("SeasonStrip", () => {
   it("dates the gameweek played but not checked", () => {
     const text = strip({ note: "x", next: 16, inPlay: null, unchecked: [15, 15] });
-    expect(text).toContain("Gameweek 15 played Sat 12 to Mon 14 Dec · results not checked yet");
+    expect(text).toContain(
+      "Gameweek 15 was played Sat 12 to Mon 14 Dec. Results are not checked yet."
+    );
+  });
+
+  it("says a gameweek still running will be checked once it ends", () => {
+    const text = strip(
+      { note: "x", next: 17, inPlay: null, unchecked: [16, 16] },
+      {
+        16: { from: "2026-12-19T12:00:00Z", to: "2026-12-21T12:00:00Z" },
+      }
+    );
+    expect(text).toContain(
+      "Gameweek 16 is being played Sat 19 to Mon 21 Dec. Results will show once it ends."
+    );
+    expect(text).not.toContain("·");
   });
 
   it("gives the next gameweek its deadline, with a way to its predictions", () => {
     const text = strip({ note: null, next: 16, inPlay: null, unchecked: null });
-    expect(text).toMatch(/Gameweek 16 is next · deadline Sat 19 Dec, \d\d:\d\d/);
+    expect(text).toMatch(/Gameweek 16 is next, deadline Sat 19 Dec at \d\d:\d\d\./);
     expect(screen.getByRole("link", { name: "See its predictions →" })).toBeInTheDocument();
   });
 
   it("says when a gameweek in play ends", () => {
     const text = strip({ note: null, next: null, inPlay: 16, unchecked: null });
-    expect(text).toContain("Gameweek 16 is being played · ends Mon 21 Dec");
+    expect(text).toContain("Gameweek 16 is being played and ends Mon 21 Dec.");
   });
 
   it("leaves dates out when the file has no calendar yet", () => {
     // accuracy.json written before the job recorded kickoffs.
     const text = strip({ note: "x", next: 16, inPlay: null, unchecked: [15, 15] }, null);
-    expect(text).toContain("Gameweek 15 · results not checked yet");
+    expect(text).toContain("Gameweek 15 has been played. Results are not checked yet.");
   });
 
   it("centres one half when the other has nothing to say", () => {
