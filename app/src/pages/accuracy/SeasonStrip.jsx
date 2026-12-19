@@ -6,7 +6,7 @@ const Strong = ({ children }) => <span className="font-semibold text-surface-800
 const deadlineText = (iso) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return `${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+  return `${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} at ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
 };
 
 /**
@@ -33,19 +33,26 @@ export default function SeasonStrip({ context, calendar, deadline, now = Date.no
     const from = calendar?.[first]?.from;
     const to = calendar?.[last]?.to;
     const dates = from && to ? playedOn({ from, to })?.dates : null;
-    const label = first === last ? `Gameweek ${first}` : `Gameweeks ${first} to ${last}`;
+    const one = first === last;
+    const label = one ? `Gameweek ${first}` : `Gameweeks ${first} to ${last}`;
     const ended = to && new Date(to).getTime() < now;
+    // Plain sentences rather than fragments joined by dots, which read as a
+    // list of labels instead of telling the reader what is going on.
     left = (
       <span>
-        {label}
-        {dates && (
+        {label}{" "}
+        {!dates ? (
+          <>{one ? "has" : "have"} been played.</>
+        ) : ended ? (
           <>
-            {" "}
-            {ended ? "played" : "being played"} <Strong>{dates}</Strong>
+            {one ? "was" : "were"} played <Strong>{dates}</Strong>.
           </>
-        )}
-        {" · "}
-        {ended || !dates ? "results not checked yet" : "results once it ends"}
+        ) : (
+          <>
+            {one ? "is" : "are"} being played <Strong>{dates}</Strong>.
+          </>
+        )}{" "}
+        {ended || !dates ? "Results are not checked yet." : "Results will show once it ends."}
       </span>
     );
   }
@@ -58,10 +65,10 @@ export default function SeasonStrip({ context, calendar, deadline, now = Date.no
         Gameweek <Strong>{next}</Strong> is next
         {when && (
           <>
-            {" · deadline "}
-            <Strong>{when}</Strong>
+            , deadline <Strong>{when}</Strong>
           </>
         )}
+        .
       </span>
     );
   } else if (inPlay != null) {
@@ -72,10 +79,11 @@ export default function SeasonStrip({ context, calendar, deadline, now = Date.no
         Gameweek <Strong>{inPlay}</Strong> is being played
         {ends && (
           <>
-            {" · ends "}
-            <Strong>{ends}</Strong>
+            {" "}
+            and ends <Strong>{ends}</Strong>
           </>
         )}
+        .
       </span>
     );
   }
