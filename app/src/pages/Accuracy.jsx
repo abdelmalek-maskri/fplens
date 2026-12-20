@@ -285,7 +285,13 @@ export default function Accuracy() {
         )}
         {/* Where the season is now, set apart from the heading's own facts:
             it is about other gameweeks, not the one these results cover. */}
-        <SeasonStrip context={context} calendar={data.calendar} deadline={gwData?.deadline} />
+        <SeasonStrip
+          context={context}
+          calendar={data.calendar}
+          matches={data.matches}
+          updatedAt={data.updated_at}
+          deadline={gwData?.deadline}
+        />
       </div>
 
       {!xi && (

@@ -9,6 +9,7 @@ Run with ``python -m job.accuracy``.
 
 import json
 import math
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -37,30 +38,68 @@ def fetch_actuals(gw: int) -> dict:
     return {p["id"]: p["stats"] for p in response.json()["elements"]}
 
 
-def fetch_calendar() -> dict[str, dict]:
-    """First and last kickoff of every gameweek, keyed by gameweek number.
+def fetch_fixtures() -> list[dict]:
+    """Every fixture of the season, with kickoff times and any scores so far.
 
-    One request covers the season, so the page can date the scored gameweek
-    and also the ones played since but not yet scored. Keys are strings
-    because that is what they become in JSON anyway.
-
-    Empty when FPL cannot be reached: the dates are labels, and a failure here
-    should not stop the scoring it sits beside. The page falls back to the
-    deadline, or leaves the dates out.
+    Empty when FPL cannot be reached: what is built from it is labels and a
+    match list, and a failure here should not stop the scoring it sits beside.
     """
     try:
         response = requests.get(f"{FPL_BASE_URL}/fixtures/", timeout=30)
         response.raise_for_status()
         fixtures = response.json()
-        spans: dict[str, list[str]] = {}
-        # A postponed fixture has no event and no kickoff until it is rearranged.
-        for f in fixtures:
-            if f.get("event") and f.get("kickoff_time"):
-                spans.setdefault(str(f["event"]), []).append(f["kickoff_time"])
-    except (requests.RequestException, ValueError, TypeError, AttributeError) as err:
-        print(f"Could not fetch kickoff times, leaving them out: {err}")
-        return {}
+        if not isinstance(fixtures, list):
+            raise TypeError(f"expected a list of fixtures, got {type(fixtures).__name__}")
+    except (requests.RequestException, ValueError, TypeError) as err:
+        print(f"Could not fetch fixtures, leaving dates and matches out: {err}")
+        return []
+    return fixtures
+
+
+def calendar_of(fixtures: list[dict]) -> dict[str, dict]:
+    """First and last kickoff of every gameweek, keyed by gameweek number.
+
+    Lets the page date the scored gameweek and the ones played since but not
+    scored yet. Keys are strings because that is what they become in JSON.
+    """
+    spans: dict[str, list[str]] = {}
+    # A postponed fixture has no event and no kickoff until it is rearranged.
+    for f in fixtures:
+        if f.get("event") and f.get("kickoff_time"):
+            spans.setdefault(str(f["event"]), []).append(f["kickoff_time"])
     return {gw: {"from": min(k), "to": max(k)} for gw, k in sorted(spans.items(), key=lambda kv: int(kv[0]))}
+
+
+def matches_of(fixtures: list[dict], gameweeks: list[int], teams: dict[int, str]) -> dict[str, list[dict]]:
+    """The matches of each given gameweek, with the score where one exists.
+
+    Only the gameweeks after the scored one, which the page describes as
+    played or being played and lets a reader open. A score is null until
+    the match has started, so the page can tell "not played" from "0-0".
+    """
+    wanted = {str(gw) for gw in gameweeks}
+    out: dict[str, list[dict]] = {gw: [] for gw in sorted(wanted, key=int)}
+    for f in fixtures:
+        gw = str(f.get("event"))
+        if gw not in wanted:
+            continue
+        started = bool(f.get("started"))
+        out[gw].append(
+            {
+                "home": teams.get(f.get("team_h"), ""),
+                "away": teams.get(f.get("team_a"), ""),
+                "kickoff": f.get("kickoff_time"),
+                "home_score": f.get("team_h_score") if started else None,
+                "away_score": f.get("team_a_score") if started else None,
+                # finished waits for FPL to confirm bonus, often a day later;
+                # finished_provisional is the final whistle, which is what a
+                # reader means by "played".
+                "finished": bool(f.get("finished") or f.get("finished_provisional")),
+            }
+        )
+    for matches in out.values():
+        matches.sort(key=lambda m: (m["kickoff"] or "~", m["home"]))
+    return out
 
 
 def _before_deadline(log: pd.DataFrame, season: str, gw: int, deadline: str) -> pd.DataFrame:
@@ -251,7 +290,13 @@ def build(
         return None
 
     actuals = fetch_actuals(event["id"])
-    calendar = fetch_calendar()
+    fixtures = fetch_fixtures()
+    calendar = calendar_of(fixtures)
+    # Gameweeks after this one that have kicked off: the page says they are
+    # played or being played, and a reader can open their matches.
+    since = [
+        e["id"] for e in bootstrap["events"] if e["id"] > event["id"] and (e.get("finished") or e.get("is_current"))
+    ]
     xis = (
         pre_deadline_xi(xi_log, season, event["id"], event["deadline_time"], DEFAULT_MODEL_ID)
         if xi_log is not None
@@ -273,6 +318,9 @@ def build(
         "deadline": event["deadline_time"],
         "played": calendar.get(str(event["id"])),
         "calendar": calendar,
+        "matches": matches_of(fixtures, since, teams),
+        # Scores are as fresh as this run, and the page says so.
+        "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         # data_checked is FPL's sign-off; before it, bonus points can still move
         "final": bool(event["data_checked"]),
         "models": models,
