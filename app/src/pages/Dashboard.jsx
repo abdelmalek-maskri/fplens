@@ -227,9 +227,9 @@ export default function Dashboard() {
               accordion, all four, above the table. */}
           <PanelSegments panels={PANELS} open={panel} onSelect={(id) => setParam("panel", id)} />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 max-w-full items-center gap-3">
           {models.length > 0 && (
-            <label className="flex items-center gap-2">
+            <label className="flex min-w-0 items-center gap-2">
               <span className="field-label">Model</span>
               <select
                 value={selectedModel || models[0]?.id || ""}

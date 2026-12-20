@@ -52,7 +52,7 @@ export default function OptimalXI() {
         </div>
 
         {plannerData.models?.length > 1 && (
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
             <span className="field-label">Picked by</span>
             <select
               value={plannerData.selected}

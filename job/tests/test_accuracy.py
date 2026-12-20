@@ -156,29 +156,65 @@ def test_build_skips_finished_weeks_without_forecasts(tmp_path):
 
     bootstrap = {
         "elements": [],
+        "teams": [{"id": 1, "short_name": "ARS"}, {"id": 2, "short_name": "CHE"}],
         "events": [
             {"id": 1, "deadline_time": "2026-08-14T17:30:00Z", "finished": True, "data_checked": True},
             {"id": 5, "deadline_time": DEADLINE, "finished": True, "data_checked": False},
-            {"id": 6, "deadline_time": "2026-10-10T10:00:00Z", "finished": False, "data_checked": False},
+            {
+                "id": 6,
+                "deadline_time": "2026-10-10T10:00:00Z",
+                "finished": False,
+                "data_checked": False,
+                "is_current": True,
+            },
+            {"id": 7, "deadline_time": "2026-10-17T10:00:00Z", "finished": False, "data_checked": False},
         ],
     }
     live = {1: {"total_points": 8, "minutes": 90}}
+    fixtures = [
+        {"event": 5, "kickoff_time": "2026-09-19T11:30:00Z", "team_h": 1, "team_a": 2},
+        {"event": 5, "kickoff_time": "2026-09-21T19:00:00Z", "team_h": 2, "team_a": 1},
+        {
+            "event": 6,
+            "kickoff_time": "2026-10-10T11:30:00Z",
+            "team_h": 1,
+            "team_a": 2,
+            "started": True,
+            "finished": True,
+            "team_h_score": 2,
+            "team_a_score": 1,
+        },
+        {"event": 7, "kickoff_time": "2026-10-17T11:30:00Z", "team_h": 2, "team_a": 1},
+    ]
 
-    played = {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"}
-    calendar = {"5": played, "6": {"from": "2026-10-10T11:30:00Z", "to": "2026-10-12T19:00:00Z"}}
     with (
         patch("job.accuracy.get_bootstrap_data", return_value=bootstrap),
         patch("job.accuracy.fetch_actuals", return_value=live) as fetch,
-        patch("job.accuracy.fetch_calendar", return_value=calendar),
+        patch("job.accuracy.fetch_fixtures", return_value=fixtures),
     ):
         accuracy.build(log_path, tmp_path / "no_xi.csv", out_path, tmp_path / "history.json")
 
     fetch.assert_called_once_with(5)
     written = json.loads(out_path.read_text())
     assert written["gameweek"] == 5
-    assert written["played"] == played
+    assert written["played"] == {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"}
     # Later gameweeks too, so the page can date the ones not scored yet.
-    assert written["calendar"] == calendar
+    assert set(written["calendar"]) == {"5", "6", "7"}
+    # Matches only for the gameweek in play since: not the scored one, and
+    # not the one whose deadline has not come.
+    assert written["matches"] == {
+        "6": [
+            {
+                "home": "ARS",
+                "away": "CHE",
+                "kickoff": "2026-10-10T11:30:00Z",
+                "home_score": 2,
+                "away_score": 1,
+                "finished": True,
+            }
+        ]
+    }
+    assert written["updated_at"]
     assert written["final"] is False
     assert written["models"]["config_d"]["count"] == 1
     assert written["xi"] is None  # no XI log yet is a valid state
@@ -208,17 +244,138 @@ def test_calendar_spans_first_to_last_kickoff_per_gameweek():
         {"event": None, "kickoff_time": None},  # postponed, not rearranged yet
         {"event": 5, "kickoff_time": "2026-09-20T14:00:00Z"},
     ]
-    with patch("job.accuracy.requests.get", return_value=_Response(fixtures)):
-        assert accuracy.fetch_calendar() == {
-            "5": {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"},
-            "6": {"from": "2026-09-27T14:00:00Z", "to": "2026-09-27T14:00:00Z"},
+    assert accuracy.calendar_of(fixtures) == {
+        "5": {"from": "2026-09-19T11:30:00Z", "to": "2026-09-21T19:00:00Z"},
+        "6": {"from": "2026-09-27T14:00:00Z", "to": "2026-09-27T14:00:00Z"},
+    }
+
+
+def test_matches_hide_the_score_until_kickoff():
+    # FPL can report a score of zero before a match starts, so the page could
+    # not tell "not played yet" from a real 0-0 without this.
+    fixtures = [
+        {
+            "event": 6,
+            "kickoff_time": "2026-10-11T14:00:00Z",
+            "team_h": 2,
+            "team_a": 1,
+            "started": False,
+            "team_h_score": 0,
+            "team_a_score": 0,
+        },
+        {
+            "event": 6,
+            "kickoff_time": "2026-10-10T11:30:00Z",
+            "team_h": 1,
+            "team_a": 2,
+            "started": True,
+            "finished": False,
+            "team_h_score": 0,
+            "team_a_score": 0,
+        },
+    ]
+    matches = accuracy.matches_of(fixtures, [6], {1: "ARS", 2: "CHE"})["6"]
+    assert [m["home"] for m in matches] == ["ARS", "CHE"]  # in kickoff order
+    assert (matches[0]["home_score"], matches[0]["away_score"]) == (0, 0)
+    assert (matches[1]["home_score"], matches[1]["away_score"]) == (None, None)
+    assert matches[0]["finished"] is False
+
+
+def test_a_match_counts_as_played_at_the_final_whistle():
+    # FPL leaves finished False until bonus is confirmed, often the next day,
+    # so a result from Saturday read as still in progress on Sunday.
+    fixtures = [
+        {
+            "event": 6,
+            "kickoff_time": "2026-10-10T11:30:00Z",
+            "team_h": 1,
+            "team_a": 2,
+            "started": True,
+            "finished": False,
+            "finished_provisional": True,
+            "team_h_score": 1,
+            "team_a_score": 4,
         }
+    ]
+    assert accuracy.matches_of(fixtures, [6], {1: "BRE", 2: "NEW"})["6"][0]["finished"] is True
 
 
-def test_calendar_is_empty_when_fpl_is_unreachable():
-    # Labels are not worth failing the scoring for.
+def test_fixtures_are_empty_when_fpl_is_unreachable():
+    # Labels and a match list are not worth failing the scoring for.
     with patch("job.accuracy.requests.get", side_effect=accuracy.requests.ConnectionError("down")):
-        assert accuracy.fetch_calendar() == {}
+        assert accuracy.fetch_fixtures() == []
+
+
+def test_fixtures_with_a_stray_null_fall_back_instead_of_failing():
+    # [None] passed the list check, then failed in calendar_of, outside any
+    # fallback, and stopped the scoring before anything was written.
+    with patch("job.accuracy.requests.get", return_value=_Response([None])):
+        assert accuracy.fetch_fixtures() == []
+
+
+def _run_build(tmp_path, fixtures, season_out=None):
+    log_path, out_path = tmp_path / "log.csv", tmp_path / "accuracy.json"
+    _log().to_csv(log_path, index=False)
+    bootstrap = {
+        "elements": [],
+        "teams": [{"id": 1, "short_name": "ARS"}, {"id": 2, "short_name": "CHE"}],
+        "events": [
+            {"id": 5, "deadline_time": DEADLINE, "finished": True, "data_checked": True},
+            {"id": 6, "deadline_time": "2026-10-10T10:00:00Z", "finished": False, "is_current": True},
+        ],
+    }
+    with (
+        patch("job.accuracy.get_bootstrap_data", return_value=bootstrap),
+        patch("job.accuracy.fetch_actuals", return_value={1: {"total_points": 8, "minutes": 90}}),
+        patch("job.accuracy.fetch_fixtures", return_value=fixtures),
+    ):
+        accuracy.build(log_path, tmp_path / "no_xi.csv", out_path, tmp_path / "history.json")
+    return json.loads(out_path.read_text())
+
+
+GW6 = [
+    {
+        "event": 6,
+        "kickoff_time": "2026-10-10T11:30:00Z",
+        "team_h": 1,
+        "team_a": 2,
+        "started": True,
+        "finished_provisional": True,
+        "team_h_score": 2,
+        "team_a_score": 1,
+    }
+]
+
+
+def test_a_failed_fixtures_fetch_keeps_what_was_published(tmp_path):
+    before = _run_build(tmp_path, GW6)
+    after = _run_build(tmp_path, [])
+    # Yesterday's scores stay, with yesterday's timestamp, so the page does
+    # not present them as fresh.
+    for key in ("calendar", "matches", "updated_at"):
+        assert after[key] == before[key]
+    assert after["played"] is None  # gameweek 5 had no fixture in GW6
+    assert after["matches"]["6"][0]["home_score"] == 2
+
+
+def test_a_failed_fetch_with_nothing_published_leaves_them_empty(tmp_path):
+    written = _run_build(tmp_path, [])
+    assert written["calendar"] == {}
+    assert written["matches"] == {}
+    assert written["updated_at"] is None
+
+
+def test_last_seasons_matches_are_not_carried_into_this_one(tmp_path):
+    (tmp_path / "accuracy.json").write_text(
+        json.dumps({"season": "2025-26", "matches": {"6": [{"home": "OLD"}]}, "calendar": {"6": {}}})
+    )
+    written = _run_build(tmp_path, [])
+    assert written["matches"] == {}
+
+
+def test_fixtures_are_empty_when_fpl_answers_with_something_else():
+    with patch("job.accuracy.requests.get", return_value=_Response({"detail": "Not found"})):
+        assert accuracy.fetch_fixtures() == []
 
 
 def test_build_writes_nothing_when_no_week_is_scorable(tmp_path):

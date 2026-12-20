@@ -9,6 +9,11 @@ import { computeSuggestions, WILDCARD, SQUAD_SIZE } from "./transfers/suggestion
 import Loading, { WAKING_API } from "../components/feedback/Loading";
 import ErrorState from "../components/feedback/ErrorState";
 
+// The wide columns need about 450px, so a phone gets narrow ones and the
+// headers wrap. Header and rows share this so their columns line up.
+const SQUAD_COLS =
+  "grid grid-cols-[minmax(0,1fr)_3.5rem_3rem_3.5rem] gap-2 sm:grid-cols-[1fr_6rem_7rem_8rem] sm:gap-3";
+
 export default function TransferPlanner() {
   const navigate = useNavigate();
   // Same rule as My Team: only an ID in the address loads a squad, so opening
@@ -109,7 +114,7 @@ export default function TransferPlanner() {
   return (
     <div className="space-y-6 stagger">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <div className="flex items-center gap-2">
             <span className="field-label">Plan ahead</span>
             <div className="segmented">
@@ -331,7 +336,7 @@ export default function TransferPlanner() {
           <span className="section-label">Your squad</span>
           <p className="note mt-0.5">As the planner sees it, over the same horizon.</p>
           <div className="card mt-3 p-4">
-            <div className="grid grid-cols-[1fr_6rem_7rem_8rem] gap-3 pb-2 text-xs text-surface-500 uppercase tracking-wide">
+            <div className={`${SQUAD_COLS} pb-2 text-xs text-surface-500 uppercase tracking-wide`}>
               <span>Player</span>
               <span className="text-right">Price</span>
               <span className="text-right">Next GW</span>
@@ -354,7 +359,7 @@ export default function TransferPlanner() {
                 return (
                   <div
                     key={p.element}
-                    className={`grid grid-cols-[1fr_6rem_7rem_8rem] gap-3 items-center py-1.5 text-sm border-t border-surface-200/60 ${
+                    className={`${SQUAD_COLS} items-center py-1.5 text-sm border-t border-surface-200/60 ${
                       p.isTransferIn ? "bg-brand-600/5" : ""
                     }`}
                   >

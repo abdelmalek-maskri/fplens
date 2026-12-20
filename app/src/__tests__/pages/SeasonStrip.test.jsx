@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import SeasonStrip from "../../pages/accuracy/SeasonStrip";
 
@@ -87,5 +87,100 @@ describe("SeasonStrip", () => {
 
   it("renders nothing when there is nothing to say", () => {
     expect(strip({ note: null, next: null, inPlay: null, unchecked: null })).toBe("");
+  });
+
+  describe("matches", () => {
+    const MATCHES = {
+      16: [
+        {
+          home: "ARS",
+          away: "CHE",
+          kickoff: "2026-12-19T12:30:00Z",
+          home_score: 2,
+          away_score: 1,
+          finished: true,
+        },
+        {
+          home: "LIV",
+          away: "MUN",
+          kickoff: "2026-12-20T12:00:00Z",
+          home_score: 0,
+          away_score: 0,
+          finished: false,
+        },
+        {
+          home: "EVE",
+          away: "FUL",
+          kickoff: "2026-12-21T12:00:00Z",
+          home_score: null,
+          away_score: null,
+          finished: false,
+        },
+      ],
+    };
+    const RUNNING = { 16: { from: "2026-12-19T12:30:00Z", to: "2026-12-21T12:00:00Z" } };
+
+    const withMatches = (context, matches = MATCHES) =>
+      render(
+        <MemoryRouter>
+          <SeasonStrip
+            context={context}
+            calendar={RUNNING}
+            matches={matches}
+            updatedAt="2026-12-20T12:00:00Z"
+            deadline="2026-12-26T11:00:00Z"
+            now={NOW}
+          />
+        </MemoryRouter>
+      );
+
+    it("keeps them closed until asked", () => {
+      withMatches({ note: "x", next: 17, inPlay: null, unchecked: [16, 16] });
+      const button = screen.getByRole("button", { name: /Matches/ });
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByText("ARS")).not.toBeInTheDocument();
+    });
+
+    it("shows scores for played matches and kickoff times for the rest", () => {
+      withMatches({ note: "x", next: 17, inPlay: null, unchecked: [16, 16] });
+      fireEvent.click(screen.getByRole("button", { name: /Matches/ }));
+
+      expect(screen.getByRole("button", { name: /Hide matches/ })).toHaveAttribute(
+        "aria-expanded",
+        "true"
+      );
+      expect(screen.getByText("ARS")).toBeInTheDocument();
+      expect(screen.getByText(/2 : 1/)).toBeInTheDocument();
+      // A score while the match is unfinished is only as new as the last run.
+      expect(screen.getByText("in progress")).toBeInTheDocument();
+      // Not started: a time, not a 0 : 0.
+      expect(screen.getAllByText(/: /)).toHaveLength(2);
+      expect(screen.getByText(/Scores as of Sun 20 Dec at/)).toBeInTheDocument();
+    });
+
+    it("offers them for a gameweek in play once its deadline has gone", () => {
+      withMatches({ note: null, next: null, inPlay: 16, unchecked: null });
+      expect(screen.getByRole("button", { name: /Matches/ })).toBeInTheDocument();
+    });
+
+    it("opens the gameweek in play too when an earlier one is still unchecked", () => {
+      // GW15 played but not scored, GW16 already under way: both lists.
+      const both = {
+        15: [{ ...MATCHES[16][0], home: "BRE", away: "NEW" }],
+        16: MATCHES[16],
+      };
+      withMatches({ note: "x", next: null, inPlay: 16, unchecked: [15, 15] }, both);
+      expect(screen.getAllByRole("button", { name: /Matches/ })).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: /Matches/ }));
+      expect(screen.getByText("Gameweek 15")).toBeInTheDocument();
+      expect(screen.getByText("Gameweek 16")).toBeInTheDocument();
+      expect(screen.getByText("BRE")).toBeInTheDocument();
+      expect(screen.getByText("LIV")).toBeInTheDocument();
+    });
+
+    it("offers no button when the file has no matches for that gameweek", () => {
+      withMatches({ note: "x", next: 17, inPlay: null, unchecked: [16, 16] }, null);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
   });
 });

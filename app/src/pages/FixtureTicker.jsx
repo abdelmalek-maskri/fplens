@@ -52,7 +52,7 @@ export default function FixtureTicker() {
   return (
     <div className="space-y-6 stagger">
       <div className="flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-4 text-xs text-surface-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-surface-500">
           {[1, 2, 3, 4, 5].map((fdr) => (
             <div key={fdr} className="flex items-center gap-1">
               <span

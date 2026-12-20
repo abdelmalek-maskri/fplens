@@ -31,12 +31,15 @@ export default function TabBar({
   );
 
   const isBorder = variant === "border";
+  // The bar scrolls sideways on a phone, and a scroll box clips anything past
+  // its edge, so the grey rule is drawn inside it for the active tab's
+  // underline to cover, rather than as a border the tab overlaps by 1px.
 
   return (
     <div
       ref={listRef}
       role="tablist"
-      className={`flex items-center gap-0 ${isBorder ? "border-b border-surface-300" : "border-b border-surface-200"} ${className}`}
+      className={`flex max-w-full items-center gap-0 overflow-x-auto [scrollbar-width:none] ${isBorder ? "shadow-[inset_0_-1px_0_rgb(var(--surface-300))]" : "border-b border-surface-200"} ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = active === tab.id;
@@ -53,12 +56,12 @@ export default function TabBar({
             onKeyDown={handleKeyDown}
             className={
               isBorder
-                ? `px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+                ? `shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
                     isActive
                       ? `${tab.borderColor || "border-brand-700"} ${tab.activeColor || "text-brand-700"}`
                       : "border-transparent text-surface-500 hover:text-surface-700"
                   }`
-                : `px-3 py-2 text-sm font-medium transition-colors relative ${
+                : `shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium transition-colors relative ${
                     isActive ? "text-surface-900" : "text-surface-500 hover:text-surface-700"
                   }`
             }

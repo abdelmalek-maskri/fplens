@@ -260,7 +260,7 @@ export default function Accuracy() {
             )}
             {!data.final && <span className="badge badge-warning">provisional</span>}
           </div>
-          <label className="flex items-center gap-2">
+          <label className="flex min-w-0 max-w-full items-center gap-2">
             <span className="field-label">Model</span>
             <select
               value={selected}
@@ -285,7 +285,13 @@ export default function Accuracy() {
         )}
         {/* Where the season is now, set apart from the heading's own facts:
             it is about other gameweeks, not the one these results cover. */}
-        <SeasonStrip context={context} calendar={data.calendar} deadline={gwData?.deadline} />
+        <SeasonStrip
+          context={context}
+          calendar={data.calendar}
+          matches={data.matches}
+          updatedAt={data.updated_at}
+          deadline={gwData?.deadline}
+        />
       </div>
 
       {!xi && (
