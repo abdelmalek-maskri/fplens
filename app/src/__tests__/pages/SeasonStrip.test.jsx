@@ -127,7 +127,7 @@ describe("SeasonStrip", () => {
             context={context}
             calendar={RUNNING}
             matches={matches}
-            updatedAt="2026-12-20T15:30:00Z"
+            updatedAt="2026-12-20T12:00:00Z"
             deadline="2026-12-26T11:00:00Z"
             now={NOW}
           />
@@ -161,6 +161,21 @@ describe("SeasonStrip", () => {
     it("offers them for a gameweek in play once its deadline has gone", () => {
       withMatches({ note: null, next: null, inPlay: 16, unchecked: null });
       expect(screen.getByRole("button", { name: /Matches/ })).toBeInTheDocument();
+    });
+
+    it("opens the gameweek in play too when an earlier one is still unchecked", () => {
+      // GW15 played but not scored, GW16 already under way: both lists.
+      const both = {
+        15: [{ ...MATCHES[16][0], home: "BRE", away: "NEW" }],
+        16: MATCHES[16],
+      };
+      withMatches({ note: "x", next: null, inPlay: 16, unchecked: [15, 15] }, both);
+      expect(screen.getAllByRole("button", { name: /Matches/ })).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: /Matches/ }));
+      expect(screen.getByText("Gameweek 15")).toBeInTheDocument();
+      expect(screen.getByText("Gameweek 16")).toBeInTheDocument();
+      expect(screen.getByText("BRE")).toBeInTheDocument();
+      expect(screen.getByText("LIV")).toBeInTheDocument();
     });
 
     it("offers no button when the file has no matches for that gameweek", () => {

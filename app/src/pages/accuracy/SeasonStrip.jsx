@@ -45,11 +45,14 @@ export default function SeasonStrip({
 
   // The gameweeks the strip calls played or in play, and which have a match
   // list on record. Files written before the job recorded matches have none.
-  const gameweeks = unchecked
-    ? Array.from({ length: unchecked[1] - unchecked[0] + 1 }, (_, i) => unchecked[0] + i)
-    : inPlay != null
-      ? [inPlay]
-      : [];
+  // Both can apply at once: GW15 played but not scored while GW16 is already
+  // in play. One button then opens all of them, each under its own heading.
+  const gameweeks = [
+    ...(unchecked
+      ? Array.from({ length: unchecked[1] - unchecked[0] + 1 }, (_, i) => unchecked[0] + i)
+      : []),
+    ...(inPlay != null ? [inPlay] : []),
+  ];
   const listed = gameweeks.filter((gw) => matches?.[gw]?.length);
   const toggle = listed.length > 0 && (
     <button
