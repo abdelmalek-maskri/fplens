@@ -50,10 +50,32 @@ def fetch_fixtures() -> list[dict]:
         fixtures = response.json()
         if not isinstance(fixtures, list):
             raise TypeError(f"expected a list of fixtures, got {type(fixtures).__name__}")
+        # Checked here, inside the fallback: a stray null in the list would
+        # otherwise fail later in calendar_of and stop the scoring itself.
+        if not all(isinstance(f, dict) for f in fixtures):
+            raise TypeError("fixture list holds entries that are not fixtures")
     except (requests.RequestException, ValueError, TypeError) as err:
-        print(f"Could not fetch fixtures, leaving dates and matches out: {err}")
+        print(f"Could not fetch fixtures, keeping the last published dates and matches: {err}")
         return []
     return fixtures
+
+
+def _last_published(path: Path, season: str) -> dict:
+    """The calendar, matches and their timestamp from the file this run replaces.
+
+    Used when the fixtures fetch fails, so one bad request does not wipe dates
+    and scores that were right yesterday. They travel together: the timestamp
+    says how old the scores are, and keeping the scores without it would
+    present them as fresh. Empty for a new season or a missing or unreadable
+    file.
+    """
+    try:
+        last = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+    if not isinstance(last, dict) or last.get("season") != season:
+        return {}
+    return {k: last[k] for k in ("calendar", "matches", "updated_at") if k in last}
 
 
 def calendar_of(fixtures: list[dict]) -> dict[str, dict]:
@@ -290,13 +312,21 @@ def build(
         return None
 
     actuals = fetch_actuals(event["id"])
-    fixtures = fetch_fixtures()
-    calendar = calendar_of(fixtures)
     # Gameweeks after this one that have kicked off: the page says they are
     # played or being played, and a reader can open their matches.
     since = [
         e["id"] for e in bootstrap["events"] if e["id"] > event["id"] and (e.get("finished") or e.get("is_current"))
     ]
+    fixtures = fetch_fixtures()
+    if fixtures:
+        fixture_info = {
+            "calendar": calendar_of(fixtures),
+            "matches": matches_of(fixtures, since, teams),
+            # Scores are as fresh as this run, and the page says so.
+            "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+    else:
+        fixture_info = {"calendar": {}, "matches": {}, "updated_at": None} | _last_published(out_path, season)
     xis = (
         pre_deadline_xi(xi_log, season, event["id"], event["deadline_time"], DEFAULT_MODEL_ID)
         if xi_log is not None
@@ -316,11 +346,8 @@ def build(
         "season": season,
         "gameweek": event["id"],
         "deadline": event["deadline_time"],
-        "played": calendar.get(str(event["id"])),
-        "calendar": calendar,
-        "matches": matches_of(fixtures, since, teams),
-        # Scores are as fresh as this run, and the page says so.
-        "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "played": fixture_info["calendar"].get(str(event["id"])),
+        **fixture_info,
         # data_checked is FPL's sign-off; before it, bonus points can still move
         "final": bool(event["data_checked"]),
         "models": models,

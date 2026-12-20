@@ -306,6 +306,73 @@ def test_fixtures_are_empty_when_fpl_is_unreachable():
         assert accuracy.fetch_fixtures() == []
 
 
+def test_fixtures_with_a_stray_null_fall_back_instead_of_failing():
+    # [None] passed the list check, then failed in calendar_of, outside any
+    # fallback, and stopped the scoring before anything was written.
+    with patch("job.accuracy.requests.get", return_value=_Response([None])):
+        assert accuracy.fetch_fixtures() == []
+
+
+def _run_build(tmp_path, fixtures, season_out=None):
+    log_path, out_path = tmp_path / "log.csv", tmp_path / "accuracy.json"
+    _log().to_csv(log_path, index=False)
+    bootstrap = {
+        "elements": [],
+        "teams": [{"id": 1, "short_name": "ARS"}, {"id": 2, "short_name": "CHE"}],
+        "events": [
+            {"id": 5, "deadline_time": DEADLINE, "finished": True, "data_checked": True},
+            {"id": 6, "deadline_time": "2026-10-10T10:00:00Z", "finished": False, "is_current": True},
+        ],
+    }
+    with (
+        patch("job.accuracy.get_bootstrap_data", return_value=bootstrap),
+        patch("job.accuracy.fetch_actuals", return_value={1: {"total_points": 8, "minutes": 90}}),
+        patch("job.accuracy.fetch_fixtures", return_value=fixtures),
+    ):
+        accuracy.build(log_path, tmp_path / "no_xi.csv", out_path, tmp_path / "history.json")
+    return json.loads(out_path.read_text())
+
+
+GW6 = [
+    {
+        "event": 6,
+        "kickoff_time": "2026-10-10T11:30:00Z",
+        "team_h": 1,
+        "team_a": 2,
+        "started": True,
+        "finished_provisional": True,
+        "team_h_score": 2,
+        "team_a_score": 1,
+    }
+]
+
+
+def test_a_failed_fixtures_fetch_keeps_what_was_published(tmp_path):
+    before = _run_build(tmp_path, GW6)
+    after = _run_build(tmp_path, [])
+    # Yesterday's scores stay, with yesterday's timestamp, so the page does
+    # not present them as fresh.
+    for key in ("calendar", "matches", "updated_at"):
+        assert after[key] == before[key]
+    assert after["played"] is None  # gameweek 5 had no fixture in GW6
+    assert after["matches"]["6"][0]["home_score"] == 2
+
+
+def test_a_failed_fetch_with_nothing_published_leaves_them_empty(tmp_path):
+    written = _run_build(tmp_path, [])
+    assert written["calendar"] == {}
+    assert written["matches"] == {}
+    assert written["updated_at"] is None
+
+
+def test_last_seasons_matches_are_not_carried_into_this_one(tmp_path):
+    (tmp_path / "accuracy.json").write_text(
+        json.dumps({"season": "2025-26", "matches": {"6": [{"home": "OLD"}]}, "calendar": {"6": {}}})
+    )
+    written = _run_build(tmp_path, [])
+    assert written["matches"] == {}
+
+
 def test_fixtures_are_empty_when_fpl_answers_with_something_else():
     with patch("job.accuracy.requests.get", return_value=_Response({"detail": "Not found"})):
         assert accuracy.fetch_fixtures() == []
