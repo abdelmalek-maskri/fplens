@@ -182,7 +182,7 @@
      hairline border: the value's own weight carries it, and a 2px grey
      rectangle only drew the eye to the box rather than to what it says. */
   .select-field {
-    @apply cursor-pointer rounded-lg border border-surface-300 bg-white py-2 pl-3.5 pr-9
+    @apply min-w-0 max-w-full cursor-pointer rounded-lg border border-surface-300 bg-white py-2 pl-3.5 pr-9
            text-sm font-semibold text-surface-900 shadow-sm transition
            hover:border-brand-600 hover:shadow focus:border-brand-600;
     -webkit-appearance: none;

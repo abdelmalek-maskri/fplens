@@ -260,7 +260,7 @@ export default function Accuracy() {
             )}
             {!data.final && <span className="badge badge-warning">provisional</span>}
           </div>
-          <label className="flex items-center gap-2">
+          <label className="flex min-w-0 max-w-full items-center gap-2">
             <span className="field-label">Model</span>
             <select
               value={selected}
