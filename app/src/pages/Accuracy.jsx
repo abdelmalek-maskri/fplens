@@ -5,6 +5,7 @@ import { useAccuracy, useGameweek, usePagination, usePlayerPool } from "../hooks
 import { seasonContext } from "./accuracy/seasonContext";
 import { playedOn } from "./accuracy/playedOn";
 import SeasonStrip from "./accuracy/SeasonStrip";
+import ModelWinner from "./accuracy/ModelWinner";
 import { gameweekPhase } from "../lib/freshness";
 import XiPitch from "./accuracy/XiPitch";
 import { bestXi } from "./accuracy/bestXi";
@@ -293,6 +294,8 @@ export default function Accuracy() {
           deadline={gwData?.deadline}
         />
       </div>
+
+      <ModelWinner models={data.models} names={data.names} selected={selected} />
 
       {!xi && (
         <p className="text-sm text-surface-500 py-5 border-y border-surface-200">
