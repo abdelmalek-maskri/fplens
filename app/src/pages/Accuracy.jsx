@@ -6,6 +6,7 @@ import { seasonContext } from "./accuracy/seasonContext";
 import { playedOn } from "./accuracy/playedOn";
 import SeasonStrip from "./accuracy/SeasonStrip";
 import ModelWinner from "./accuracy/ModelWinner";
+import { rankModels } from "./accuracy/rankModels";
 import { gameweekPhase } from "../lib/freshness";
 import XiPitch from "./accuracy/XiPitch";
 import { bestXi } from "./accuracy/bestXi";
@@ -177,8 +178,12 @@ export default function Accuracy() {
   const tableHeadingRef = useRef(null);
 
   const modelIds = useMemo(() => Object.keys(data?.models ?? {}), [data]);
-  // Default to config_d, the production model, when it was scored
-  const selected = modelId ?? (modelIds.includes("config_d") ? "config_d" : modelIds[0]);
+  // Open on the gameweek's winner, the model a visitor most wants to see. A
+  // gameweek with one logged eleven has no winner, so it falls back to
+  // config_d, the production model, when that was scored.
+  const topModel = useMemo(() => rankModels(data?.models)[0]?.id, [data]);
+  const selected =
+    modelId ?? topModel ?? (modelIds.includes("config_d") ? "config_d" : modelIds[0]);
   const model = data?.models?.[selected];
 
   const players = useMemo(() => {
