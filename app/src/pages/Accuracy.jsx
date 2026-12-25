@@ -300,7 +300,12 @@ export default function Accuracy() {
         />
       </div>
 
-      <ModelWinner models={data.models} names={data.names} selected={selected} />
+      <ModelWinner
+        models={data.models}
+        names={data.names}
+        selected={selected}
+        onSelect={setModelId}
+      />
 
       {!xi && (
         <p className="text-sm text-surface-500 py-5 border-y border-surface-200">
