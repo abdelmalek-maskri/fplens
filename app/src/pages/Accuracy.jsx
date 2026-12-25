@@ -16,6 +16,7 @@ import SeasonHistory from "./accuracy/SeasonHistory";
 import ErrorState from "../components/feedback/ErrorState";
 import EmptyState from "../components/feedback/EmptyState";
 import Pagination from "../components/ui/Pagination";
+import Collapse from "../components/ui/Collapse";
 
 const POSITIONS = ["ALL", "GK", "DEF", "MID", "FWD"];
 const PAGE_SIZE = 50;
@@ -300,7 +301,12 @@ export default function Accuracy() {
         />
       </div>
 
-      <ModelWinner models={data.models} names={data.names} selected={selected} />
+      <ModelWinner
+        models={data.models}
+        names={data.names}
+        selected={selected}
+        onSelect={setModelId}
+      />
 
       {!xi && (
         <p className="text-sm text-surface-500 py-5 border-y border-surface-200">
@@ -377,34 +383,31 @@ export default function Accuracy() {
               )}
             </div>
 
-            {(showPitch || showBest) && (
-              <div
-                className={`mt-4 text-left grid gap-4 ${
-                  showPitch && showBest ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1"
-                }`}
-              >
-                {showPitch && (
-                  <div id="accuracy-xi-pitch">
-                    <XiPitch
-                      players={xi.players}
-                      teamById={teamById}
-                      title={`${data.names[selected] ?? selected} picked`}
-                      points={xi.points}
-                    />
-                  </div>
-                )}
-                {showBest && (
-                  <div id="accuracy-best-pitch">
-                    <XiPitch
-                      players={best.players}
-                      teamById={teamById}
-                      title={`Best possible, ${best.formation}`}
-                      points={best.points}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Both open sit side by side on a wide screen; one open takes the
+                full width. The gap is padding inside each panel, so a shut one
+                adds no space. */}
+            <div
+              className={`grid text-left ${showPitch && showBest ? "xl:grid-cols-2 xl:gap-x-4" : ""}`}
+            >
+              <Collapse open={showPitch} id="accuracy-xi-pitch" className="pt-4">
+                <XiPitch
+                  players={xi.players}
+                  teamById={teamById}
+                  title={`${data.names[selected] ?? selected} picked`}
+                  points={xi.points}
+                />
+              </Collapse>
+              {best && (
+                <Collapse open={showBest} id="accuracy-best-pitch" className="pt-4">
+                  <XiPitch
+                    players={best.players}
+                    teamById={teamById}
+                    title={`Best possible, ${best.formation}`}
+                    points={best.points}
+                  />
+                </Collapse>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -419,17 +422,15 @@ export default function Accuracy() {
             How it has done all season
           </PitchToggle>
 
-          {showSeason && (
-            <div id="accuracy-season" className="mt-4 text-left">
-              <SeasonHistory
-                weeks={data.history}
-                modelId={selected}
-                modelIds={modelIds}
-                names={data.names}
-                onModelChange={setModelId}
-              />
-            </div>
-          )}
+          <Collapse open={showSeason} id="accuracy-season" className="pt-4 text-left">
+            <SeasonHistory
+              weeks={data.history}
+              modelId={selected}
+              modelIds={modelIds}
+              names={data.names}
+              onModelChange={setModelId}
+            />
+          </Collapse>
         </div>
       )}
 

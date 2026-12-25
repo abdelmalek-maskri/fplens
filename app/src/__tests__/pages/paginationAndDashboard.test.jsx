@@ -252,7 +252,9 @@ describe("Accuracy XI pitch and search", () => {
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(document.getElementById("accuracy-xi-pitch")).not.toBeNull();
     fireEvent.click(button);
-    expect(document.getElementById("accuracy-xi-pitch")).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    // Kept mounted so it can slide shut, and inert so nothing in it is reachable.
+    expect(document.getElementById("accuracy-xi-pitch").closest("[inert]")).not.toBeNull();
   });
 
   it("narrows the table to the searched player", () => {
