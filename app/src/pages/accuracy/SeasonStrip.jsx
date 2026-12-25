@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { playedOn } from "./playedOn";
 import MatchList from "./MatchList";
+import Collapse from "../../components/ui/Collapse";
 
 const Strong = ({ children }) => <span className="font-semibold text-surface-800">{children}</span>;
 
@@ -168,33 +169,32 @@ export default function SeasonStrip({
           </div>
         )}
       </div>
-      {open && (
-        <div
-          id={panelId}
-          className="space-y-5 border-t border-surface-300 px-4 pb-4 pt-3 text-left"
-        >
-          {listed.map((gw) => (
-            <div key={gw}>
-              {listed.length > 1 && (
-                <p className="mb-2 font-semibold text-surface-800">Gameweek {gw}</p>
-              )}
-              <MatchList matches={matches[gw]} />
-            </div>
-          ))}
-          {asOf && !Number.isNaN(asOf.getTime()) && (
-            <p className="note">
-              Scores as of{" "}
-              {asOf.toLocaleDateString("en-GB", {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              })}{" "}
-              at {asOf.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, when
-              the site last updated.
-            </p>
-          )}
-        </div>
-      )}
+      <Collapse
+        open={open}
+        id={panelId}
+        className="space-y-5 border-t border-surface-300 px-4 pb-4 pt-3 text-left"
+      >
+        {listed.map((gw) => (
+          <div key={gw}>
+            {listed.length > 1 && (
+              <p className="mb-2 font-semibold text-surface-800">Gameweek {gw}</p>
+            )}
+            <MatchList matches={matches[gw]} />
+          </div>
+        ))}
+        {asOf && !Number.isNaN(asOf.getTime()) && (
+          <p className="note">
+            Scores as of{" "}
+            {asOf.toLocaleDateString("en-GB", {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            })}{" "}
+            at {asOf.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, when the
+            site last updated.
+          </p>
+        )}
+      </Collapse>
     </div>
   );
 }

@@ -104,10 +104,15 @@ export default {
           "0%, 100%": { transform: "translateX(-50%) scaleX(1)", opacity: "0.3" },
           "50%": { transform: "translateX(-50%) scaleX(0.5)", opacity: "0.1" },
         },
+        "drop-in": {
+          from: { transform: "translateY(-4px)", opacity: "0" },
+          to: { transform: "translateY(0)", opacity: "1" },
+        },
       },
       animation: {
         "ball-bounce": "ball-bounce 0.6s ease-in-out infinite",
         "ball-shadow": "ball-shadow 0.6s ease-in-out infinite",
+        "drop-in": "drop-in 0.3s ease-out backwards",
       },
     },
   },

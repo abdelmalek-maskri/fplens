@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { rankModels } from "./rankModels";
+import Collapse from "../../components/ui/Collapse";
 
 const joinNames = (names) =>
   names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -61,69 +62,55 @@ export default function ModelWinner({ models, names, selected, onSelect }) {
         </button>
       </p>
 
-      {/* Always mounted, so it can slide shut as well as open: a grid row
-          eased between 0fr and 1fr animates to the list's real height, which
-          a height transition cannot. Inert while shut, so its buttons are out
-          of the tab order and hidden from screen readers. */}
-      <div
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
-        inert={!open}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <ol
-            id={listId}
-            className="card mx-auto mt-3 max-w-md divide-y divide-surface-200 text-left"
-          >
-            {ranking.map((m, i) => {
-              const current = m.id === selected;
-              return (
-                <li
-                  key={m.id}
-                  className={`transition duration-300 ease-out ${
-                    open ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+      <Collapse open={open} id={listId}>
+        <ol className="card mx-auto mt-3 max-w-md divide-y divide-surface-200 text-left">
+          {ranking.map((m, i) => {
+            const current = m.id === selected;
+            return (
+              // A keyframe rather than a transition: the rows mount already
+              // open on first use, and a transition needs a state to leave.
+              <li
+                key={m.id}
+                className={open ? "animate-drop-in" : ""}
+                style={{ animationDelay: `${i * 30}ms` }}
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelect(m.id)}
+                  aria-current={current || undefined}
+                  className={`group flex w-full items-center gap-3 px-4 py-2 text-left transition-colors focus-visible:outline-offset-[-2px] ${
+                    current
+                      ? "bg-brand-600/10 font-semibold text-surface-900"
+                      : "hover:bg-surface-200/60 hover:text-surface-900"
                   }`}
-                  style={{ transitionDelay: open ? `${i * 30}ms` : "0ms" }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onSelect(m.id)}
-                    aria-current={current || undefined}
-                    className={`group flex w-full items-center gap-3 px-4 py-2 text-left transition-colors focus-visible:outline-offset-[-2px] ${
+                  <span className="w-5 font-data tabular-nums text-surface-500">{m.place}</span>
+                  <span className="min-w-0 flex-1 truncate">{name(m.id)}</span>
+                  <span className="font-data tabular-nums text-surface-900">{m.points} pts</span>
+                  <svg
+                    className={`h-3.5 w-3.5 shrink-0 transition ${
                       current
-                        ? "bg-brand-600/10 font-semibold text-surface-900"
-                        : "hover:bg-surface-200/60 hover:text-surface-900"
+                        ? "text-brand-700"
+                        : "-translate-x-1 text-surface-500 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
                     }`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
                   >
-                    <span className="w-5 font-data tabular-nums text-surface-500">{m.place}</span>
-                    <span className="min-w-0 flex-1 truncate">{name(m.id)}</span>
-                    <span className="font-data tabular-nums text-surface-900">{m.points} pts</span>
-                    <svg
-                      className={`h-3.5 w-3.5 shrink-0 transition ${
-                        current
-                          ? "text-brand-700"
-                          : "-translate-x-1 text-surface-500 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
-                      }`}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d={current ? "M5 13l4 4L19 7" : "M9 5l7 7-7 7"}
-                      />
-                    </svg>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </div>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d={current ? "M5 13l4 4L19 7" : "M9 5l7 7-7 7"}
+                    />
+                  </svg>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </Collapse>
     </div>
   );
 }

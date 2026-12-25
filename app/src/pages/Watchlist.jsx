@@ -1,9 +1,10 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { POSITION_COLORS } from "../lib/constants";
 import { useWatchlist } from "../hooks";
 import Loading from "../components/feedback/Loading";
 import ErrorState from "../components/feedback/ErrorState";
+import Collapse from "../components/ui/Collapse";
 import SuggestedSection from "./watchlist/SuggestedSection";
 import WatchedPlayerRow, { ROW_COLS, ROW_MIN_WIDTH } from "./watchlist/WatchedPlayerRow";
 
@@ -12,6 +13,13 @@ export default function Watchlist() {
   const { data: watchData, isLoading, error, add, remove, watchIds } = useWatchlist();
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const searchRef = useRef(null);
+
+  // The reader just opened the panel to search. Not autoFocus: the panel stays
+  // mounted after its first open, so autoFocus would fire only once.
+  useEffect(() => {
+    if (showAdd) searchRef.current?.focus();
+  }, [showAdd]);
 
   const allPlayers = useMemo(() => watchData?.allPlayers ?? [], [watchData]);
   const watchedPlayers = useMemo(
@@ -54,47 +62,44 @@ export default function Watchlist() {
           </button>
         </div>
 
-        {showAdd && (
-          <div className="mt-3 max-w-md">
-            <input
-              type="text"
-              aria-label="Search player or team"
-              placeholder="Search player or team"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              // eslint-disable-next-line jsx-a11y/no-autofocus -- the reader just opened this panel
-              autoFocus
-              className="input-field w-full"
-            />
-            {searchResults.length > 0 && (
-              <div className="mt-1 border border-surface-200 rounded-md divide-y divide-surface-200/60">
-                {searchResults.map((p) => (
-                  <button
-                    key={p.element}
-                    onClick={() => {
-                      add(p.element);
-                      setSearch("");
-                    }}
-                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-surface-200 transition-colors"
-                  >
-                    <span className="text-base text-surface-900">
-                      {p.web_name}
-                      <span className="text-xs text-surface-500 ml-2">
-                        {p.team_name} ·{" "}
-                        <span className={POSITION_COLORS[p.position]}>{p.position}</span> · £
-                        {p.value.toFixed(1)}m
-                      </span>
+        <Collapse open={showAdd} className="mt-3 max-w-md">
+          <input
+            type="text"
+            aria-label="Search player or team"
+            placeholder="Search player or team"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            ref={searchRef}
+            className="input-field w-full"
+          />
+          {searchResults.length > 0 && (
+            <div className="mt-1 border border-surface-200 rounded-md divide-y divide-surface-200/60">
+              {searchResults.map((p) => (
+                <button
+                  key={p.element}
+                  onClick={() => {
+                    add(p.element);
+                    setSearch("");
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-surface-200 transition-colors"
+                >
+                  <span className="text-base text-surface-900">
+                    {p.web_name}
+                    <span className="text-xs text-surface-500 ml-2">
+                      {p.team_name} ·{" "}
+                      <span className={POSITION_COLORS[p.position]}>{p.position}</span> · £
+                      {p.value.toFixed(1)}m
                     </span>
-                    <span className="text-sm font-semibold text-brand-700">+ Add</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {search && searchResults.length === 0 && (
-              <p className="text-sm text-surface-500 py-3">No players found</p>
-            )}
-          </div>
-        )}
+                  </span>
+                  <span className="text-sm font-semibold text-brand-700">+ Add</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {search && searchResults.length === 0 && (
+            <p className="text-sm text-surface-500 py-3">No players found</p>
+          )}
+        </Collapse>
 
         {watchedPlayers.length > 0 ? (
           <div className="card mt-3 max-w-5xl p-4">

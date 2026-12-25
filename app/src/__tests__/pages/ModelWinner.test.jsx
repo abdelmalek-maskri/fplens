@@ -20,8 +20,15 @@ describe("ModelWinner", () => {
       "aria-expanded",
       "false"
     );
-    // Shut but mounted, so it can animate. jsdom ignores inert in role
-    // queries, so the attribute itself is what is checked.
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("keeps the ranking mounted but inert once shut again", () => {
+    winner();
+    const toggle = screen.getByRole("button", { name: /See the ranking/ });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    // jsdom ignores inert in role queries, so the attribute itself is checked.
     expect(screen.getByRole("list").closest("[inert]")).not.toBeNull();
   });
 
