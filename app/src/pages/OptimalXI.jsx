@@ -17,11 +17,12 @@ export default function OptimalXI() {
   if (error) return <ErrorState message="Failed to load season data." />;
   if (!plannerData || !recommended) return <ErrorState message="No squad data available." />;
 
-  // Header is 2.75rem and the page has 1.25rem padding top and bottom, so this
-  // is the full viewport on a desktop. Phones cannot fit a pitch and bench in
-  // one screen whatever we do, so they keep scrolling.
+  // Header is 2.75rem, the page has 1.25rem padding top and bottom, and the
+  // Layout's title takes 3.5rem with its margin, so this is the full viewport
+  // on a desktop. Phones cannot fit a pitch and bench in one screen whatever
+  // we do, so they keep scrolling.
   return (
-    <div className="flex flex-col gap-4 stagger lg:h-[calc(100vh-5.25rem)]">
+    <div className="flex flex-col gap-4 stagger lg:h-[calc(100vh-8.75rem)]">
       <div className="flex items-center gap-5 flex-wrap py-3 border-b border-surface-200 shrink-0">
         <div>
           <span className="text-lg font-bold text-brand-700 font-data tabular-nums">
@@ -70,7 +71,10 @@ export default function OptimalXI() {
         )}
       </div>
 
-      <div className="flex-1 min-h-0">
+      {/* The floor is what four rows of shirts plus the bench need. Below it
+          the pitch clipped its own players on a short laptop screen; now the
+          page scrolls instead. */}
+      <div className="flex-1 min-h-0 lg:min-h-[38.5rem]">
         <PitchView
           starters={recommended.starters}
           bench={recommended.bench}
