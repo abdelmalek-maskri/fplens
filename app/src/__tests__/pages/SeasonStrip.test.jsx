@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import SeasonStrip from "../../pages/accuracy/SeasonStrip";
 
@@ -98,6 +98,11 @@ describe("SeasonStrip", () => {
           kickoff: "2026-12-19T12:30:00Z",
           home_score: 2,
           away_score: 1,
+          home_scorers: [
+            { name: "Saka", goals: 1, own_goal: false },
+            { name: "Colwill", goals: 1, own_goal: true },
+          ],
+          away_scorers: [{ name: "Palmer", goals: 1, own_goal: false }],
           finished: true,
         },
         {
@@ -156,6 +161,21 @@ describe("SeasonStrip", () => {
       // Not started: a time, not a 0 : 0.
       expect(screen.getAllByText(/: /)).toHaveLength(2);
       expect(screen.getByText(/Scores as of Sun 20 Dec at/)).toBeInTheDocument();
+    });
+
+    it("lists who scored under each side, own goals marked", () => {
+      withMatches({ note: "x", next: 17, inPlay: null, unchecked: [16, 16] });
+      fireEvent.click(screen.getByRole("button", { name: /Matches/ }));
+
+      const home = within(screen.getByRole("list", { name: "ARS scorers" }));
+      expect(home.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+        "Saka",
+        "Colwill (OG)",
+      ]);
+      const away = within(screen.getByRole("list", { name: "CHE scorers" }));
+      expect(away.getByText("Palmer")).toBeInTheDocument();
+      // A 0-0 and a match not started have no scorers to list.
+      expect(screen.queryByRole("list", { name: "LIV scorers" })).not.toBeInTheDocument();
     });
 
     it("offers them for a gameweek in play once its deadline has gone", () => {

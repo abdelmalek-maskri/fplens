@@ -92,13 +92,50 @@ def calendar_of(fixtures: list[dict]) -> dict[str, dict]:
     return {gw: {"from": min(k), "to": max(k)} for gw, k in sorted(spans.items(), key=lambda kv: int(kv[0]))}
 
 
-def matches_of(fixtures: list[dict], gameweeks: list[int], teams: dict[int, str]) -> dict[str, list[dict]]:
+def _scorers(fixture: dict, names: dict[int, str]) -> dict[str, list[dict]]:
+    """Who scored for each side of a fixture, keyed "h" and "a".
+
+    FPL files an own goal under the side of the player who scored it, so it
+    is moved to the other side here: it counts for the team it was scored
+    against, which is how the score itself reads. FPL gives no minutes, so a
+    player's goals are a count rather than a list of times.
+    """
+    out: dict[str, list[dict]] = {"h": [], "a": []}
+    stats = fixture.get("stats")
+    if not isinstance(stats, list):
+        return out
+    for stat in stats:
+        if not isinstance(stat, dict) or stat.get("identifier") not in ("goals_scored", "own_goals"):
+            continue
+        own_goal = stat["identifier"] == "own_goals"
+        for side, credited in (("h", "a"), ("a", "h")) if own_goal else (("h", "h"), ("a", "a")):
+            for entry in stat.get(side) or []:
+                if not isinstance(entry, dict) or not entry.get("value"):
+                    continue
+                out[credited].append(
+                    {
+                        "name": names.get(entry.get("element"), "Unknown"),
+                        "goals": entry["value"],
+                        "own_goal": own_goal,
+                    }
+                )
+    return out
+
+
+def matches_of(
+    fixtures: list[dict],
+    gameweeks: list[int],
+    teams: dict[int, str],
+    names: dict[int, str] | None = None,
+) -> dict[str, list[dict]]:
     """The matches of each given gameweek, with the score where one exists.
 
     Only the gameweeks after the scored one, which the page describes as
     played or being played and lets a reader open. A score is null until
     the match has started, so the page can tell "not played" from "0-0".
+    Scorers come with it, empty until someone scores.
     """
+    names = names or {}
     wanted = {str(gw) for gw in gameweeks}
     out: dict[str, list[dict]] = {gw: [] for gw in sorted(wanted, key=int)}
     for f in fixtures:
@@ -106,6 +143,7 @@ def matches_of(fixtures: list[dict], gameweeks: list[int], teams: dict[int, str]
         if gw not in wanted:
             continue
         started = bool(f.get("started"))
+        scorers = _scorers(f, names) if started else {"h": [], "a": []}
         out[gw].append(
             {
                 "home": teams.get(f.get("team_h"), ""),
@@ -113,6 +151,8 @@ def matches_of(fixtures: list[dict], gameweeks: list[int], teams: dict[int, str]
                 "kickoff": f.get("kickoff_time"),
                 "home_score": f.get("team_h_score") if started else None,
                 "away_score": f.get("team_a_score") if started else None,
+                "home_scorers": scorers["h"],
+                "away_scorers": scorers["a"],
                 # finished waits for FPL to confirm bonus, often a day later;
                 # finished_provisional is the final whistle, which is what a
                 # reader means by "played".
@@ -321,7 +361,7 @@ def build(
     if fixtures:
         fixture_info = {
             "calendar": calendar_of(fixtures),
-            "matches": matches_of(fixtures, since, teams),
+            "matches": matches_of(fixtures, since, teams, {pid: p.get("web_name", "") for pid, p in players.items()}),
             # Scores are as fresh as this run, and the page says so.
             "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
