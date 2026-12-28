@@ -210,6 +210,8 @@ def test_build_skips_finished_weeks_without_forecasts(tmp_path):
                 "kickoff": "2026-10-10T11:30:00Z",
                 "home_score": 2,
                 "away_score": 1,
+                "home_scorers": [],
+                "away_scorers": [],
                 "finished": True,
             }
         ]
@@ -298,6 +300,43 @@ def test_a_match_counts_as_played_at_the_final_whistle():
         }
     ]
     assert accuracy.matches_of(fixtures, [6], {1: "BRE", 2: "NEW"})["6"][0]["finished"] is True
+
+
+def test_scorers_credit_own_goals_to_the_other_side():
+    # FPL files an own goal under the scorer's own side; read as is, a 2-1
+    # would list two home scorers for a home side that scored one.
+    fixtures = [
+        {
+            "event": 6,
+            "kickoff_time": "2026-10-10T11:30:00Z",
+            "team_h": 1,
+            "team_a": 2,
+            "started": True,
+            "team_h_score": 3,
+            "team_a_score": 1,
+            "stats": [
+                {"identifier": "goals_scored", "h": [{"element": 10, "value": 2}], "a": [{"element": 20, "value": 1}]},
+                {"identifier": "own_goals", "h": [], "a": [{"element": 21, "value": 1}]},
+                {"identifier": "assists", "h": [{"element": 11, "value": 1}], "a": []},
+            ],
+        }
+    ]
+    names = {10: "Saka", 20: "Palmer", 21: "Colwill"}
+    match = accuracy.matches_of(fixtures, [6], {1: "ARS", 2: "CHE"}, names)["6"][0]
+    assert match["home_scorers"] == [
+        {"name": "Saka", "goals": 2, "own_goal": False},
+        {"name": "Colwill", "goals": 1, "own_goal": True},
+    ]
+    assert match["away_scorers"] == [{"name": "Palmer", "goals": 1, "own_goal": False}]
+
+
+def test_scorers_are_empty_before_kickoff_or_without_stats():
+    fixtures = [
+        {"event": 6, "kickoff_time": None, "team_h": 1, "team_a": 2, "started": False, "stats": None},
+        {"event": 6, "kickoff_time": None, "team_h": 2, "team_a": 1, "started": True, "stats": "bad"},
+    ]
+    for match in accuracy.matches_of(fixtures, [6], {1: "ARS", 2: "CHE"})["6"]:
+        assert (match["home_scorers"], match["away_scorers"]) == ([], [])
 
 
 def test_fixtures_are_empty_when_fpl_is_unreachable():

@@ -47,16 +47,52 @@ function Middle({ match }) {
   );
 }
 
-function Row({ match }) {
+/**
+ * One side's goalscorers, a line each, under that side's badge.
+ *
+ * FPL gives no minutes, so a brace is "×2" rather than two times. An own goal
+ * is listed under the side it counted for, as the score reads.
+ */
+function Scorers({ scorers, side, team }) {
+  if (!scorers.length) return <div className="flex-1" />;
   return (
-    <div className="flex items-center gap-2 border-b border-surface-200/70 py-2">
-      <div className="flex flex-1 items-center justify-end gap-2">
-        <TeamBadge team={match.home} size="sm" />
+    <ul
+      aria-label={`${team} scorers`}
+      className={`flex-1 space-y-0.5 text-2xs leading-tight text-surface-500 ${side === "home" ? "text-right" : ""}`}
+    >
+      {scorers.map((s) => (
+        <li key={`${s.name}-${s.own_goal}`}>
+          {s.name}
+          {s.goals > 1 && ` ×${s.goals}`}
+          {s.own_goal && " (OG)"}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Row({ match }) {
+  // Older snapshots predate scorers, so a missing list reads as none.
+  const home = match.home_scorers ?? [];
+  const away = match.away_scorers ?? [];
+  return (
+    <div className="border-b border-surface-200/70 py-2">
+      <div className="flex items-center gap-2">
+        <div className="flex flex-1 items-center justify-end gap-2">
+          <TeamBadge team={match.home} size="sm" />
+        </div>
+        <Middle match={match} />
+        <div className="flex flex-1 items-center gap-2">
+          <TeamBadge team={match.away} size="sm" />
+        </div>
       </div>
-      <Middle match={match} />
-      <div className="flex flex-1 items-center gap-2">
-        <TeamBadge team={match.away} size="sm" />
-      </div>
+      {(home.length > 0 || away.length > 0) && (
+        <div className="mt-1.5 flex gap-2">
+          <Scorers scorers={home} side="home" team={match.home} />
+          <span className="w-16 shrink-0" />
+          <Scorers scorers={away} side="away" team={match.away} />
+        </div>
+      )}
     </div>
   );
 }
