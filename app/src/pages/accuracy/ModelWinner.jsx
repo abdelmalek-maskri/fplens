@@ -50,7 +50,7 @@ export default function ModelWinner({ models, names, selected, onSelect }) {
           className={`ml-3 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 align-middle text-sm font-semibold transition-colors ${
             open
               ? "border-brand-700 bg-brand-700 text-white hover:border-brand-800 hover:bg-brand-800"
-              : "border-brand-200 bg-brand-50 text-brand-700 hover:border-brand-300 hover:bg-brand-100"
+              : "border-brand-700 bg-brand-50 text-brand-700 hover:border-brand-800 hover:bg-brand-100"
           }`}
         >
           {open ? "Hide the ranking" : "See the ranking"}
