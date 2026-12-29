@@ -40,13 +40,13 @@ export default function ModelWinner({ models, names, selected, onSelect }) {
         {top.length > 1 ? "Joint top" : "Top"} of {ranking.length} models this gameweek:{" "}
         <span className="font-bold text-surface-900">{joinNames(top.map((m) => name(m.id)))}</span>,{" "}
         <span className="font-bold tabular-nums text-surface-900">{top[0].points} pts</span>.
+        {/* Solid steps rather than tints: the line sits on whatever the page
+            behind it is, and brand-700 keeps 4.8:1 on brand-100 at its palest. */}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls={listId}
-          {/* Solid steps rather than tints: the line sits on whatever the page
-              behind it is, and brand-700 keeps 4.8:1 on brand-100 at its palest. */}
           className={`ml-3 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 align-middle text-sm font-semibold transition-colors ${
             open
               ? "border-brand-700 bg-brand-700 text-white hover:border-brand-800 hover:bg-brand-800"
