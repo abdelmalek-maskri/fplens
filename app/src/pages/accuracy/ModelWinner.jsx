@@ -21,10 +21,10 @@ export default function ModelWinner({ models, names, selected, onSelect }) {
   const top = ranking.filter((m) => m.place === 1);
 
   return (
-    <div className="text-center text-sm text-surface-600">
+    <div className="text-center text-base font-medium text-surface-800">
       <p>
         <svg
-          className="mr-1.5 inline-block h-4 w-4 align-[-3px] text-warning-500"
+          className="mr-2 inline-block h-5 w-5 align-[-4px] text-warning-500"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -33,21 +33,25 @@ export default function ModelWinner({ models, names, selected, onSelect }) {
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeWidth={2}
+            strokeWidth={2.25}
             d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM7 6H4v2a3 3 0 003 3m10-5h3v2a3 3 0 01-3 3"
           />
         </svg>
         {top.length > 1 ? "Joint top" : "Top"} of {ranking.length} models this gameweek:{" "}
-        <span className="font-semibold text-surface-900">
-          {joinNames(top.map((m) => name(m.id)))}
-        </span>
-        , {top[0].points} pts.
+        <span className="font-bold text-surface-900">{joinNames(top.map((m) => name(m.id)))}</span>,{" "}
+        <span className="font-bold tabular-nums text-surface-900">{top[0].points} pts</span>.
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls={listId}
-          className="link-action ml-2 inline-flex items-center gap-1"
+          // Solid steps rather than tints: the line sits on whatever the page
+          // behind it is, and brand-700 keeps 4.8:1 on brand-100 at its palest.
+          className={`ml-3 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 align-middle text-sm font-semibold transition-colors ${
+            open
+              ? "border-brand-700 bg-brand-700 text-white hover:border-brand-800 hover:bg-brand-800"
+              : "border-brand-200 bg-brand-50 text-brand-700 hover:border-brand-300 hover:bg-brand-100"
+          }`}
         >
           {open ? "Hide the ranking" : "See the ranking"}
           <svg
