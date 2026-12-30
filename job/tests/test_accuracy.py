@@ -212,6 +212,8 @@ def test_build_skips_finished_weeks_without_forecasts(tmp_path):
                 "away_score": 1,
                 "home_scorers": [],
                 "away_scorers": [],
+                "home_assists": [],
+                "away_assists": [],
                 "finished": True,
             }
         ]
@@ -321,13 +323,16 @@ def test_scorers_credit_own_goals_to_the_other_side():
             ],
         }
     ]
-    names = {10: "Saka", 20: "Palmer", 21: "Colwill"}
+    names = {10: "Saka", 11: "Ødegaard", 20: "Palmer", 21: "Colwill"}
     match = accuracy.matches_of(fixtures, [6], {1: "ARS", 2: "CHE"}, names)["6"][0]
     assert match["home_scorers"] == [
         {"name": "Saka", "goals": 2, "own_goal": False},
         {"name": "Colwill", "goals": 1, "own_goal": True},
     ]
     assert match["away_scorers"] == [{"name": "Palmer", "goals": 1, "own_goal": False}]
+    # Assists stay with the assister's own side; FPL does not say which goal.
+    assert match["home_assists"] == [{"name": "Ødegaard", "assists": 1}]
+    assert match["away_assists"] == []
 
 
 def test_scorers_are_empty_before_kickoff_or_without_stats():
@@ -337,6 +342,7 @@ def test_scorers_are_empty_before_kickoff_or_without_stats():
     ]
     for match in accuracy.matches_of(fixtures, [6], {1: "ARS", 2: "CHE"})["6"]:
         assert (match["home_scorers"], match["away_scorers"]) == ([], [])
+        assert (match["home_assists"], match["away_assists"]) == ([], [])
 
 
 def test_fixtures_are_empty_when_fpl_is_unreachable():

@@ -103,6 +103,8 @@ describe("SeasonStrip", () => {
             { name: "Colwill", goals: 1, own_goal: true },
           ],
           away_scorers: [{ name: "Palmer", goals: 1, own_goal: false }],
+          home_assists: [{ name: "Ødegaard", assists: 1 }],
+          away_assists: [],
           finished: true,
         },
         {
@@ -163,19 +165,23 @@ describe("SeasonStrip", () => {
       expect(screen.getByText(/Scores as of Sun 20 Dec at/)).toBeInTheDocument();
     });
 
-    it("lists who scored under each side, own goals marked", () => {
+    it("lists goals and assists apart under each side, own goals marked", () => {
       withMatches({ note: "x", next: 17, inPlay: null, unchecked: [16, 16] });
       fireEvent.click(screen.getByRole("button", { name: /Matches/ }));
 
-      const home = within(screen.getByRole("list", { name: "ARS scorers" }));
+      const home = within(screen.getByRole("list", { name: "ARS goals" }));
       expect(home.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
         "Saka",
         "Colwill (OG)",
       ]);
-      const away = within(screen.getByRole("list", { name: "CHE scorers" }));
+      const away = within(screen.getByRole("list", { name: "CHE goals" }));
       expect(away.getByText("Palmer")).toBeInTheDocument();
+      // Assists are a list of their own, so a reader never takes one for a goal.
+      const assists = within(screen.getByRole("list", { name: "ARS assists" }));
+      expect(assists.getByText("Ødegaard")).toBeInTheDocument();
+      expect(screen.queryByRole("list", { name: "CHE assists" })).not.toBeInTheDocument();
       // A 0-0 and a match not started have no scorers to list.
-      expect(screen.queryByRole("list", { name: "LIV scorers" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("list", { name: "LIV goals" })).not.toBeInTheDocument();
     });
 
     it("offers them for a gameweek in play once its deadline has gone", () => {

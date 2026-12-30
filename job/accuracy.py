@@ -92,33 +92,35 @@ def calendar_of(fixtures: list[dict]) -> dict[str, dict]:
     return {gw: {"from": min(k), "to": max(k)} for gw, k in sorted(spans.items(), key=lambda kv: int(kv[0]))}
 
 
-def _scorers(fixture: dict, names: dict[int, str]) -> dict[str, list[dict]]:
-    """Who scored for each side of a fixture, keyed "h" and "a".
+def _goals_and_assists(fixture: dict, names: dict[int, str]) -> dict[str, dict[str, list[dict]]]:
+    """Who scored and who assisted for each side of a fixture.
 
-    FPL files an own goal under the side of the player who scored it, so it
-    is moved to the other side here: it counts for the team it was scored
-    against, which is how the score itself reads. FPL gives no minutes, so a
-    player's goals are a count rather than a list of times.
+    Keyed "goals" and "assists", each keyed "h" and "a". FPL files an own goal
+    under the side of the player who scored it, so it is moved to the other
+    side here: it counts for the team it was scored against, which is how the
+    score itself reads. FPL gives no minutes and does not pair an assist with
+    its goal, so both are counts per player rather than a timeline.
     """
-    out: dict[str, list[dict]] = {"h": [], "a": []}
+    out: dict[str, dict[str, list[dict]]] = {"goals": {"h": [], "a": []}, "assists": {"h": [], "a": []}}
     stats = fixture.get("stats")
     if not isinstance(stats, list):
         return out
     for stat in stats:
-        if not isinstance(stat, dict) or stat.get("identifier") not in ("goals_scored", "own_goals"):
+        if not isinstance(stat, dict):
             continue
-        own_goal = stat["identifier"] == "own_goals"
+        kind = stat.get("identifier")
+        if kind not in ("goals_scored", "own_goals", "assists"):
+            continue
+        own_goal = kind == "own_goals"
         for side, credited in (("h", "a"), ("a", "h")) if own_goal else (("h", "h"), ("a", "a")):
             for entry in stat.get(side) or []:
                 if not isinstance(entry, dict) or not entry.get("value"):
                     continue
-                out[credited].append(
-                    {
-                        "name": names.get(entry.get("element"), "Unknown"),
-                        "goals": entry["value"],
-                        "own_goal": own_goal,
-                    }
-                )
+                name = names.get(entry.get("element"), "Unknown")
+                if kind == "assists":
+                    out["assists"][credited].append({"name": name, "assists": entry["value"]})
+                else:
+                    out["goals"][credited].append({"name": name, "goals": entry["value"], "own_goal": own_goal})
     return out
 
 
@@ -133,7 +135,7 @@ def matches_of(
     Only the gameweeks after the scored one, which the page describes as
     played or being played and lets a reader open. A score is null until
     the match has started, so the page can tell "not played" from "0-0".
-    Scorers come with it, empty until someone scores.
+    Scorers and assists come with it, empty until someone scores.
     """
     names = names or {}
     wanted = {str(gw) for gw in gameweeks}
@@ -143,7 +145,7 @@ def matches_of(
         if gw not in wanted:
             continue
         started = bool(f.get("started"))
-        scorers = _scorers(f, names) if started else {"h": [], "a": []}
+        events = _goals_and_assists(f, names) if started else _goals_and_assists({}, names)
         out[gw].append(
             {
                 "home": teams.get(f.get("team_h"), ""),
@@ -151,8 +153,10 @@ def matches_of(
                 "kickoff": f.get("kickoff_time"),
                 "home_score": f.get("team_h_score") if started else None,
                 "away_score": f.get("team_a_score") if started else None,
-                "home_scorers": scorers["h"],
-                "away_scorers": scorers["a"],
+                "home_scorers": events["goals"]["h"],
+                "away_scorers": events["goals"]["a"],
+                "home_assists": events["assists"]["h"],
+                "away_assists": events["assists"]["a"],
                 # finished waits for FPL to confirm bonus, often a day later;
                 # finished_provisional is the final whistle, which is what a
                 # reader means by "played".
