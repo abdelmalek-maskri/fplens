@@ -47,34 +47,75 @@ function Middle({ match }) {
   );
 }
 
+const Ball = () => (
+  <svg className="h-3 w-3 shrink-0 text-surface-700" viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M8 5.2l2.6 1.9-1 3H6.4l-1-3z" fill="currentColor" />
+  </svg>
+);
+
+const AssistMark = () => (
+  <span
+    aria-hidden="true"
+    className="inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-sm border border-surface-500 text-[0.5rem] font-bold leading-none text-surface-500"
+  >
+    A
+  </span>
+);
+
 /**
- * One side's goalscorers, a line each, under that side's badge.
+ * One side's goals and assists, under that side's badge.
  *
- * FPL gives no minutes, so a brace is "×2" rather than two times. An own goal
- * is listed under the side it counted for, as the score reads.
+ * Goals lead, darker and marked with a ball; assists follow, lighter and
+ * marked "A", so the two read apart at a glance. The marks sit on the side
+ * nearest the score, mirrored for the home team, so they line up in a column
+ * either side of it. FPL gives no minutes and does not say which assist made
+ * which goal, so each is a count per player rather than a pairing.
  */
-function Scorers({ scorers, side, team }) {
-  if (!scorers.length) return <div className="flex-1" />;
+function Involvements({ goals, assists, side, team }) {
+  if (!goals.length && !assists.length) return <div className="flex-1" />;
+  const home = side === "home";
+  const line = `flex items-center gap-1 ${home ? "flex-row-reverse" : ""}`;
   return (
-    <ul
-      aria-label={`${team} scorers`}
-      className={`flex-1 space-y-0.5 text-2xs leading-tight text-surface-500 ${side === "home" ? "text-right" : ""}`}
-    >
-      {scorers.map((s) => (
-        <li key={`${s.name}-${s.own_goal}`}>
-          {s.name}
-          {s.goals > 1 && ` ×${s.goals}`}
-          {s.own_goal && " (OG)"}
-        </li>
-      ))}
-    </ul>
+    <div className="flex-1 space-y-1 text-2xs leading-tight">
+      {goals.length > 0 && (
+        <ul aria-label={`${team} goals`} className="space-y-0.5 font-medium text-surface-700">
+          {goals.map((g) => (
+            <li key={`${g.name}-${g.own_goal}`} className={line}>
+              <Ball />
+              <span>
+                {g.name}
+                {g.goals > 1 && ` ×${g.goals}`}
+                {g.own_goal && " (OG)"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {assists.length > 0 && (
+        <ul aria-label={`${team} assists`} className="space-y-0.5 text-surface-500">
+          {assists.map((a) => (
+            <li key={a.name} className={line}>
+              <AssistMark />
+              <span>
+                {a.name}
+                {a.assists > 1 && ` ×${a.assists}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
 function Row({ match }) {
-  // Older snapshots predate scorers, so a missing list reads as none.
-  const home = match.home_scorers ?? [];
-  const away = match.away_scorers ?? [];
+  // Older snapshots predate scorers and assists, so a missing list reads as none.
+  const homeGoals = match.home_scorers ?? [];
+  const awayGoals = match.away_scorers ?? [];
+  const homeAssists = match.home_assists ?? [];
+  const awayAssists = match.away_assists ?? [];
+  const any = homeGoals.length + awayGoals.length + homeAssists.length + awayAssists.length > 0;
   return (
     <div className="border-b border-surface-200/70 py-2">
       <div className="flex items-center gap-2">
@@ -86,11 +127,11 @@ function Row({ match }) {
           <TeamBadge team={match.away} size="sm" />
         </div>
       </div>
-      {(home.length > 0 || away.length > 0) && (
+      {any && (
         <div className="mt-1.5 flex gap-2">
-          <Scorers scorers={home} side="home" team={match.home} />
+          <Involvements goals={homeGoals} assists={homeAssists} side="home" team={match.home} />
           <span className="w-16 shrink-0" />
-          <Scorers scorers={away} side="away" team={match.away} />
+          <Involvements goals={awayGoals} assists={awayAssists} side="away" team={match.away} />
         </div>
       )}
     </div>
