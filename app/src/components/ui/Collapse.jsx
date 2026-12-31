@@ -11,6 +11,9 @@ import { useState } from "react";
  *
  * Overflow is clipped only while moving. Left clipped once open, it would cut
  * off focus rings and anything that pokes past the edge.
+ *
+ * min-w-0 because a grid item will not shrink below its content by default:
+ * text meant to truncate pushed the panel, and a phone's page, wider instead.
  */
 export default function Collapse({ open, id, className = "", children }) {
   const [seen, setSeen] = useState(open);
@@ -30,7 +33,7 @@ export default function Collapse({ open, id, className = "", children }) {
         }
       }}
     >
-      <div className={`min-h-0 ${open && settled ? "" : "overflow-hidden"}`}>
+      <div className={`min-h-0 min-w-0 ${open && settled ? "" : "overflow-hidden"}`}>
         {seen && (
           <div id={id} className={className}>
             {children}
