@@ -265,7 +265,7 @@ export default function SeasonHistory({ weeks, modelId, modelIds, names, onModel
           />
         </div>
 
-        <label className="flex items-center gap-2">
+        <label className="flex min-w-0 max-w-full items-center gap-2">
           <span className="field-label">Model</span>
           <select
             value={modelId}
