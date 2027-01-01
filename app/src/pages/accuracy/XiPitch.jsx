@@ -32,7 +32,12 @@ export default function XiPitch({ players, teamById, title, points }) {
           )}
         </div>
       )}
-      <PitchLayout id={`accuracy-xi-${title ?? "default"}`}>
+      {/* The id names the SVG pattern the grass is painted with. A title has
+          spaces and brackets, which break url(#...) and paint it black, so only
+          letters and digits are kept. */}
+      <PitchLayout
+        id={`accuracy-xi-${(title ?? "default").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+      >
         <div
           className="relative z-10 flex flex-col justify-around px-4 py-8"
           style={{ minHeight: "520px" }}
