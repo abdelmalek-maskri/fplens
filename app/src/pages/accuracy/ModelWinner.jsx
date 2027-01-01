@@ -40,8 +40,9 @@ function AverageLine({ points }) {
 /**
  * Which model's eleven scored most this gameweek, with the full ranking behind
  * a link. The model select shows one model at a time, so without this the only
- * way to find the winner was to try all nine. Each row switches the page to
- * its model, and the list stays open so the next one is a click away.
+ * way to find the winner was to try all nine. Each row hands its model to
+ * the page, which opens that model's eleven, and the list stays open so the
+ * next one is a click away.
  */
 export default function ModelWinner({ models, names, selected, onSelect }) {
   const [open, setOpen] = useState(false);
