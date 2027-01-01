@@ -4,7 +4,11 @@ import { MemoryRouter } from "react-router-dom";
 import Dashboard from "../../pages/Dashboard";
 import Accuracy from "../../pages/Accuracy";
 
-const state = vi.hoisted(() => ({ fixtures: { data: null, error: null }, history: null }));
+const state = vi.hoisted(() => ({
+  fixtures: { data: null, error: null },
+  history: null,
+  rivalXi: null,
+}));
 
 vi.mock("../../hooks", async (importOriginal) => {
   const actual = await importOriginal();
@@ -72,11 +76,17 @@ vi.mock("../../hooks", async (importOriginal) => {
     ...actual,
     usePredictions: () => ({ data: { predictions }, models: [], isLoading: false, error: null }),
     useFixtures: () => state.fixtures,
-    useAccuracy: () => ({
-      data: state.history ? { ...accuracy, history: state.history } : accuracy,
-      isLoading: false,
-      error: null,
-    }),
+    useAccuracy: () => {
+      let data = state.history ? { ...accuracy, history: state.history } : accuracy;
+      // A second scored eleven, so the page has a ranking to click.
+      if (state.rivalXi) {
+        data = {
+          ...data,
+          models: { ...data.models, rival: { ...data.models.rival, xi: state.rivalXi } },
+        };
+      }
+      return { data, isLoading: false, error: null };
+    },
     useGameweek: () => ({ data: null }),
     usePlayerPool: () => ({
       data: { players: [{ id: 3, team: "MCI" }] },
@@ -93,6 +103,7 @@ function renderPage(page, path = "/") {
 beforeEach(() => {
   state.fixtures = { data: null, error: null };
   state.history = null;
+  state.rivalXi = null;
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
@@ -278,6 +289,31 @@ describe("Accuracy XI pitch and search", () => {
       target: { value: "result 2" },
     });
     expect(screen.getByText("Result 2")).toBeInTheDocument();
+  });
+});
+
+describe("Accuracy ranking opens a model's team", () => {
+  it("switches to the clicked model, opens its eleven and scrolls to it", () => {
+    state.rivalXi = {
+      points: 70,
+      average_manager: 55,
+      highest: 139,
+      players: [{ element: 9, name: "Rival Keeper", position: "GK", actual: 3, captain: true }],
+    };
+    renderPage(<Accuracy />);
+    // The rival tops the week, so the page opens on it with both pitches shut.
+    expect(screen.getByText("Rival picked")).toBeInTheDocument();
+    const chose = screen.getByRole("button", { name: /The 11 that this model chose/ });
+    expect(chose).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: /See the ranking/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^2\s*Model/ }));
+
+    expect(screen.getAllByText("Model picked").length).toBeGreaterThan(0);
+    expect(chose).toHaveAttribute("aria-expanded", "true");
+    const section = document.getElementById("accuracy-xi-pitch").closest("[tabindex='-1']");
+    expect(section.scrollIntoView).toHaveBeenCalled();
+    expect(section).toHaveFocus();
   });
 });
 

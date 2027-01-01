@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { POSITION_COLORS } from "../lib/constants";
 import { useAccuracy, useGameweek, usePagination, usePlayerPool } from "../hooks";
@@ -177,6 +177,23 @@ export default function Accuracy() {
   const [showBest, setShowBest] = useState(false);
   const [showSeason, setShowSeason] = useState(false);
   const tableHeadingRef = useRef(null);
+  // A click in the ranking opens that model's eleven beside the best one and
+  // brings them into view. Counted rather than a flag, so clicking the same
+  // row twice scrolls back down the second time too.
+  const teamsRef = useRef(null);
+  const [revealTeams, setRevealTeams] = useState(0);
+  useEffect(() => {
+    if (!revealTeams) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    teamsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    teamsRef.current?.focus({ preventScroll: true });
+  }, [revealTeams]);
+  const showTeamsOf = (id) => {
+    setModelId(id);
+    setShowPitch(true);
+    setShowBest(true);
+    setRevealTeams((n) => n + 1);
+  };
 
   const modelIds = useMemo(() => Object.keys(data?.models ?? {}), [data]);
   // Open on the gameweek's winner, the model a visitor most wants to see. A
@@ -305,11 +322,15 @@ export default function Accuracy() {
         models={data.models}
         names={data.names}
         selected={selected}
-        onSelect={setModelId}
+        onSelect={showTeamsOf}
       />
 
       {!xi && (
-        <p className="text-sm text-surface-500 py-5 border-y border-surface-200">
+        <p
+          ref={teamsRef}
+          tabIndex={-1}
+          className="scroll-mt-16 text-sm text-surface-500 py-5 border-y border-surface-200"
+        >
           No team was recorded for{" "}
           <span className="text-surface-700">{data.names[selected] ?? selected}</span> in gameweek{" "}
           {data.gameweek}. Only the published model's team was logged before this gameweek.
@@ -357,7 +378,11 @@ export default function Accuracy() {
 
           <XiTrack points={xi.points} average={xi.average_manager} highest={xi.highest} />
 
-          <div className="mt-6 pt-5 border-t border-surface-200">
+          <div
+            ref={teamsRef}
+            tabIndex={-1}
+            className="mt-6 scroll-mt-16 pt-5 border-t border-surface-200"
+          >
             {/* Two pitches, either or both. Open together they sit side by
                 side on a wide screen, which is the only way to actually
                 compare them: the question is which players hindsight would
