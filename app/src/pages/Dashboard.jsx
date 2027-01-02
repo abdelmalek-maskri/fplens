@@ -379,10 +379,10 @@ export default function Dashboard() {
                         >
                           {p.web_name}
                         </PlayerLink>
-                        <p className="text-xs text-surface-500">
+                        {/* Position only: the badge beside the name already
+                            shows the club, in text a screen reader reads. */}
+                        <p className="text-xs">
                           <span className={POSITION_COLORS[p.position]}>{p.position}</span>
-                          {" · "}
-                          {p.team_name}
                         </p>
                       </div>
                     </div>
